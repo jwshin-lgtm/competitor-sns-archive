@@ -1,6 +1,7 @@
 """새 항목을 추가한다.
 사용: python tools/add_items.py <items.json>
-items.json = [{brand, channel, url, title, date, topic, note, image_url, image_name}, ...]
+items.json = [{brand, channel, url, title, date, topic, category, note, image_url, image_name}, ...]
+ - category는 플랫폼 홍보 / 계좌개설 / 연금 / ISA / 기타 중 하나(필수).
  - 이미 있는 URL은 건너뛴다.
  - 같은 브랜드에서 썸네일이 같은 인스타그램/DA 쌍이면 인스타그램만 남긴다
    (새 DA는 추가하지 않고, 새 인스타그램이 기존 DA와 같으면 그 DA를 삭제한다).
@@ -15,6 +16,9 @@ import sitelib as L
 new = json.load(open(sys.argv[1], encoding="utf-8"))
 # 인스타그램을 먼저 처리해야 DA 중복 판정이 안정적이다
 new.sort(key=lambda x: 0 if L.is_ig(x["channel"]) else 1)
+wrong = [x["url"] for x in new if x.get("category") not in L.CATEGORIES]
+if wrong:
+    sys.exit("category 누락/오류(%s 중 하나여야 함): %s" % (" / ".join(L.CATEGORIES), ", ".join(wrong)))
 s = L.read(L.SITE)
 nl = L.nl_of(s)
 existing = [d for _, _, d in L.blocks(s)]
