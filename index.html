@@ -2542,11 +2542,6 @@
     if(ch==="DA") return "메타광고";
     return ch;
   }
-  function cleanNoteForSlack(note){
-    var s = String(note||"");
-    var idx = s.indexOf(" · ");
-    return idx===-1 ? s : s.slice(idx+3).trim();
-  }
   function slackDate(dateStr){
     var m = String(dateStr||"").match(/(\d{4})-(\d{2})-(\d{2})/);
     if(!m) return dateStr;
@@ -2555,11 +2550,24 @@
   function buildSlackMessage(items){
     var today = new Date();
     var header = "3. 경쟁사 모니터링입니다. (" + slackDate(today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate())) + ")";
+    // 복사해서 카톡에도 붙여넣는 글: 제목 한 줄, 그 아래 URL만 단독으로 (눌리는 링크)
+    function shortDate(d){
+      var m = String(d||"").match(/\d{4}-(\d{2})-(\d{2})/);
+      return m ? Number(m[1])+"/"+Number(m[2]) : d;
+    }
     var sections = reportSections(items).map(function(sec){
       var head = "■ " + sec.cat;
       if(!sec.items.length) return head + "\n- " + NO_ACTIVITY;
-      return head + "\n" + sec.items.map(function(it){
-        return "["+it.brand+"/"+channelSimpleForSlack(it.channel)+"] ["+it.title+"] \n- "+cleanNoteForSlack(it.note)+" "+it.url+" ("+slackDate(it.date)+(isCarried(it) ? "~ "+runningLabel(it) : "")+")";
+      var groups = [];
+      sec.items.forEach(function(it){
+        var last = groups[groups.length-1];
+        if(last && last.brand===it.brand){ last.items.push(it); } else { groups.push({brand:it.brand, items:[it]}); }
+      });
+      return head + "\n" + groups.map(function(g){
+        return "▸ " + g.brand + "\n" + g.items.map(function(it){
+          var when = shortDate(it.date) + (isCarried(it) ? "~ " + runningLabel(it) : "");
+          return "• " + it.title + " (" + channelSimpleForSlack(it.channel) + ", " + when + ")\n" + it.url;
+        }).join("\n");
       }).join("\n\n");
     });
     return header + "\n\n" + sections.join("\n\n");
