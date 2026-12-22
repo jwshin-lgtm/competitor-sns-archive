@@ -2449,7 +2449,7 @@
     });
   }
 
-  var PAGE_COLS = 2, PAGE_ROWS = 4; // 한 페이지에 최대 2개씩 4줄(8개)을 쌓아, 세로형(모바일)에 어울리는 폭을 유지하면서 페이지를 채운다
+  var PAGE_COLS = 2; // 한 줄에 2개씩 쌓아, 세로형(모바일)에 어울리는 폭을 유지한다
 
   function buildBlockTableHTML(items, thumbMap, isLast){
     var groups = [];
@@ -2533,10 +2533,7 @@
       var data = src.indexOf("data:") === 0 ? src : await fitImageToDataURL(src, 720, 440);
       if(data) thumbMap[it.brand+"|"+it.title] = data;
     }));
-    var pageSize = PAGE_COLS*PAGE_ROWS;
-    var pages = [];
-    for(var i=0;i<chosen.length;i+=pageSize){ pages.push(chosen.slice(i,i+pageSize)); }
-    return { headerTitle:headerTitle, thumbMap:thumbMap, pages:pages };
+    return { headerTitle:headerTitle, thumbMap:thumbMap };
   }
 
   document.getElementById("jpg-btn").addEventListener("click", async function(){
@@ -2592,7 +2589,7 @@
 
     try {
       var prep = await prepareReport(chosen);
-      var headerTitle = prep.headerTitle, thumbMap = prep.thumbMap, pages = prep.pages;
+      var headerTitle = prep.headerTitle, thumbMap = prep.thumbMap;
 
       var container = document.createElement("div");
       container.style.position = "fixed";
@@ -2606,6 +2603,17 @@
       // 페이지마다 항목 수가 달라도 셀 크기가 같아 보이도록, 한 줄 최대 칸수(PAGE_COLS) 기준으로 배율을 고정한다
       var fullPagePxWidth = (PAGE_COLS*colWidth + labelWidth + 40) * 2;
       var masterRatio = (pageW-40) / fullPagePxWidth;
+
+      // 실제 높이를 재면서 A4 한 장에 들어가는 만큼(2개씩 한 줄 단위) 나눈다
+      var maxHeight = (pageH-40)/(masterRatio*2);
+      var pages = [], cur = [];
+      for(var i=0;i<chosen.length;i+=PAGE_COLS){
+        var row = chosen.slice(i, i+PAGE_COLS);
+        container.innerHTML = buildReportPageHTML(headerTitle, cur.concat(row), thumbMap);
+        if(cur.length && container.firstChild.offsetHeight > maxHeight){ pages.push(cur); cur = []; }
+        cur = cur.concat(row);
+      }
+      if(cur.length) pages.push(cur);
 
       for(var p=0; p<pages.length; p++){
         container.innerHTML = buildReportPageHTML(headerTitle, pages[p], thumbMap);
