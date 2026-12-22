@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>경쟁사 콘텐츠 아카이브</title>
 <style>
   :root{
@@ -141,6 +142,11 @@
     gap:14px;
   }
 
+  .cat-head{grid-column:1/-1;margin:16px 0 0;font-size:17px;font-weight:900;border-bottom:2px solid var(--ink);padding-bottom:6px;}
+  .cat-head:first-child{margin-top:0;}
+  .cat-head span{font-size:12px;font-weight:500;color:var(--ink-soft);margin-left:6px;}
+  .cat-empty{grid-column:1/-1;padding:16px;border:1px dashed var(--border);border-radius:12px;color:var(--ink-soft);font-size:13px;}
+  .tag.tag-cat{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent;font-weight:700;}
   .card{
     background:var(--surface);
     border:1px solid var(--border);
@@ -152,7 +158,18 @@
     position:relative;
     transition:border-color .15s ease;
   }
-  .card:has(.chk:checked){border-color:var(--accent);}
+  .card.excluded{border-style:dashed;}
+  .card.excluded .thumb, .card.excluded .body > :not(.card-foot){opacity:.35;}
+  .card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .card-foot .link{margin-top:0;}
+  .ex-btn{font:inherit;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;background:var(--surface);color:var(--ink-soft);border:1px solid var(--border);}
+  .ex-btn:hover{border-color:var(--ink-soft);}
+  .card.excluded .ex-btn{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .opt-check{display:flex;align-items:center;gap:6px;align-self:flex-end;padding-bottom:8px;font-size:13px;font-weight:700;cursor:pointer;}
+  .opt-check input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+  .tag.tag-run{background:#e8f0fe;color:#1a4fb4;border-color:transparent;font-weight:700;}
+  .tag.tag-ex{background:var(--warn-bg);color:var(--warn-ink);border-color:transparent;font-weight:700;}
+  .cat-note{grid-column:1/-1;margin:-6px 0 0;font-size:12.5px;color:var(--warn-ink);}
   .thumb{
     height:220px;
     flex-shrink:0;
@@ -171,7 +188,7 @@
     background:var(--surface);border:1px solid var(--border);color:var(--ink-soft);
   }
   .thumb .new-badge{
-    position:absolute;top:8px;right:36px;
+    position:absolute;top:8px;right:8px;
     font-size:10px;font-weight:900;letter-spacing:.03em;
     padding:4px 8px;border-radius:999px;
     background:var(--accent);color:#fff;
@@ -271,7 +288,7 @@
   <header class="page">
     <div class="eyebrow">증권업 경쟁사 SNS·광고 모니터링</div>
     <h1>경쟁사 콘텐츠 아카이브</h1>
-    <p>7개 증권사가 인스타그램, 유튜브, 메타 광고에 올린 이벤트를 여기서 한눈에 비교하세요.<br>카드를 체크하면 아래 버튼으로 선택한 콘텐츠만 표로 담아 PDF로 받을 수 있어요.</p>
+    <p>7개 증권사가 인스타그램, 유튜브, 메타 광고에 올린 이벤트를 여기서 한눈에 비교하세요.<br>화면에 보이는 콘텐츠는 모두 광고주 공유 자료에 담겨요. 빼고 싶은 콘텐츠만 카드의 "제외" 버튼을 누르세요.</p>
   </header>
 
   <div id="status-banner" class="status-banner" style="display:none;">
@@ -292,6 +309,10 @@
       <select id="f-channel"><option value="">전체</option></select>
     </div>
     <div class="group">
+      <label class="field-label" for="f-category">카테고리</label>
+      <select id="f-category"><option value="">전체</option></select>
+    </div>
+    <div class="group">
       <label class="field-label" for="f-status" title="확인완료: 담당자가 원문을 직접 확인했어요 / 예시: 화면 구성을 보여주는 샘플이에요 / 확인 필요: 원본이 사라져 다시 확인해야 해요">확인 상태</label>
       <select id="f-status"><option value="">전체</option></select>
     </div>
@@ -299,6 +320,7 @@
       <label class="field-label" for="f-period" title="수요일부터 다음 화요일까지를 한 주로 묶어서 볼 수 있어요">게시 기간</label>
       <select id="f-period"><option value="">전체</option></select>
     </div>
+    <label class="opt-check" title="이전 주에 이미 보고했고 계속 게재 중이라 다시 잡힌 광고를 공유 자료에서 빼요"><input type="checkbox" id="f-skip-reported" checked> 지난 보고 광고 제외</label>
     <div class="spacer"></div>
     <span class="count-pill" id="result-count">0건 표시 중</span>
   </div>
@@ -306,6 +328,7 @@
   <div class="grid" id="grid"></div>
 
   <footer class="note">
+    <p style="margin:0 0 8px;">콘텐츠는 <b>플랫폼 홍보</b>(앱·서비스 안내와 홍보) → <b>계좌개설</b>(신규 계좌개설 혜택·이벤트) → <b>연금</b>(연금저축·IRP·DC 등) → <b>ISA</b> → <b>기타</b> 순으로 정리해요. 해당 기간에 수집된 콘텐츠가 없는 카테고리는 "특이 활동 없음"으로 표시해요. 이전 주에 보고한 게재 광고는 "지난 보고 광고 제외"가 켜져 있으면 빠지고, 끄면 "게재 중"으로 함께 담겨요.</p>
     <p style="margin:0 0 8px;">이벤트 유형은 네 가지예요. <b>상품가입유도형</b>(특정 금융상품 가입·계좌 개설을 유도하는 이벤트), <b>단순참여형</b>(상품과 무관하게 댓글·퀴즈·추첨 등 참여 자체가 목적인 이벤트), <b>브랜드시즌협업형</b>(캐릭터 콜라보, 명절 등 시즌 캠페인처럼 브랜드 이미지가 목적인 이벤트), <b>기타</b>(위 세 가지로 분류하기 어려운 이벤트)예요.</p>
     <p style="margin:0 0 8px;">카드에 "확인 필요" 표시가 없으면 담당자가 원문을 직접 확인한 콘텐츠예요. "예시"는 화면 구성을 보여주려고 만든 샘플이라 실제 데이터가 아니에요. 콘텐츠를 활용하기 전에 원문 링크를 다시 한번 확인하세요.</p>
     <p style="margin:0;">썸네일 위 "이미지 편집" 버튼을 누르면 원하는 이미지로 바꿀 수 있어요. 바꾼 이미지는 지금 이 브라우저에서 바로 보이고, 같은 이름의 파일이 자동으로 다운로드돼요. 다만 이 변경은 이 브라우저에만 저장되어 다른 사람에게는 안 보이니, 모두에게 반영하려면 방금 다운로드된 파일을 저(Claude)에게 전달해주세요. 사이트에 반영해드릴게요.</p>
@@ -314,12 +337,12 @@
 
 <div class="bottombar">
   <div class="bottombar-inner">
-    <span class="sel-info"><b id="sel-count">0</b>개 선택됨</span>
+    <span class="sel-info"><b id="sel-count">0</b>건 공유 · <b id="ex-count">0</b>건 제외</span>
     <div class="spacer"></div>
-    <button class="btn ghost" id="clear-btn">선택 초기화</button>
+    <button class="btn ghost" id="clear-btn">제외 설정 초기화</button>
     <button class="btn ghost" id="slack-btn" disabled>메시지 만들기</button>
-    <button class="btn blue" id="jpg-btn" disabled>선택 콘텐츠 JPG로 다운로드</button>
-    <button class="btn primary" id="pdf-btn" disabled>선택 콘텐츠 PDF로 다운로드</button>
+    <button class="btn blue" id="jpg-btn" disabled>공유 콘텐츠 JPG로 다운로드</button>
+    <button class="btn primary" id="pdf-btn" disabled>공유 콘텐츠 PDF로 다운로드</button>
   </div>
 </div>
 
@@ -348,7 +371,7 @@
       title:"앱 리브랜딩 이름 맞히기 댓글 이벤트",
       url:"https://www.instagram.com/p/DdVL6XBnwem/",
       thumb:"images/a7f7ec43e9ad3de9450669f7af216ef2.jpg",
-      date:"2026-09-15", topic:"단순참여형", status:"실측",
+      date:"2026-09-15", topic:"단순참여형", category:"플랫폼 홍보", status:"실측",
       note:"@miraeasset.securities_official · 앱 새 이름 맞히기+댓글 참여, 추첨 경품"
     },
     {
@@ -356,7 +379,7 @@
       title:"'연애처럼 주식투자' 2화 댓글 이벤트",
       url:"https://youtu.be/q95P9szmnx0",
       thumb:"images/0bdbbe0560a48fa4cc48d2ab20610139.jpg",
-      date:"2026-09-09", topic:"단순참여형", status:"실측",
+      date:"2026-09-09", topic:"단순참여형", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 채널 · 영상 시청+댓글 참여, 치킨/커피 쿠폰 추첨"
     },
     {
@@ -364,7 +387,7 @@
       title:"연금 가입했닭 댓글 이벤트",
       url:"https://www.instagram.com/p/DdVHBoEEXT2/",
       thumb:"images/2efb709426930fcfd0557ce4c19db48d.jpg",
-      date:"2026-09-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-17", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · 유튜브 영상 시청+댓글, 매일 100명 치킨쿠폰"
     },
     {
@@ -372,7 +395,7 @@
       title:"연금 가입했닭 이벤트 안내 영상",
       url:"https://www.youtube.com/watch?v=HmaTu-KAL3s",
       thumb:"images/fb2adb19d45d1a360f9aff4161241a82.jpg",
-      date:"2026-09-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-16", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 댓글 이벤트 대상 영상, 조회수 16만+"
     },
     {
@@ -380,7 +403,7 @@
       title:"연금 가입했닭 이벤트 광고",
       url:"https://www.facebook.com/ads/library/?id=1707334933681182",
       thumb:"images/503f382c27d7404d89f1b57379849d14.jpg",
-      date:"2026-09-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-15", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 유튜브 이벤트를 홍보하는 DA 소재"
     },
     {
@@ -388,7 +411,7 @@
       title:"빈칸 채우기 퀴즈 이벤트",
       url:"https://www.instagram.com/p/DdQVPuKvHxb/",
       thumb:"images/b28de6b8e9c1231e4e10211c8eeaaa1a.jpg",
-      date:"2026-09-14", topic:"단순참여형", status:"실측",
+      date:"2026-09-14", topic:"단순참여형", category:"기타", status:"실측",
       note:"@kiwoom.official · 빈칸 채우기 댓글 참여, 추첨 300명 기프티콘"
     },
     {
@@ -396,7 +419,7 @@
       title:"잔망루피 콜라보 한정판 굿즈 이벤트",
       url:"https://www.facebook.com/ads/library/?id=1337493478459579",
       thumb:"images/5a679bd54317a429c5862762debf0a85.jpg",
-      date:"2026-09-20", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-09-20", topic:"브랜드시즌협업형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 신규고객 선착순 5천명 멘탈키트 증정"
     },
     {
@@ -404,7 +427,7 @@
       title:"나무증권 수수료 0원 이벤트",
       url:"https://www.facebook.com/ads/library/?id=1121436910408208",
       thumb:"images/7ccc7a10f9e4f1fdd1f1e60be0e70fdd.jpg",
-      date:"2026-09-13", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-13", topic:"상품가입유도형", category:"계좌개설", status:"실측", weeks:"2026-11-11,2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 신규/휴면고객 24개월 국내주식 수수료 완전무료(~26.12.31)"
     },
     {
@@ -412,7 +435,7 @@
       title:"2026 영웅결정전 실전 투자대회",
       url:"https://www.facebook.com/ads/library/?id=1111450638108565",
       thumb:"images/553739cf55ed69927830c6afa019d9a8.jpg",
-      date:"2026-09-23", topic:"단순참여형", status:"실측",
+      date:"2026-09-23", topic:"단순참여형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 총상금 4억(개인 최대 1.5억), 사전 알림 신청 기간 26.09.17~10.14"
     },
     {
@@ -420,7 +443,7 @@
       title:"계좌개설 테슬라 모델Y 추첨 이벤트",
       url:"https://www.facebook.com/ads/library/?id=1053806620800721",
       thumb:"",
-      date:"2026-09-18", topic:"상품가입유도형", status:"확인필요",
+      date:"2026-09-18", topic:"상품가입유도형", category:"계좌개설", status:"확인필요",
       note:"Meta 광고 라이브러리 · 주 100만원 거래 시 14주간 매주 1명 테슬라 모델Y 추첨 (해당 광고가 Meta 광고 라이브러리에서 만료·삭제되어 원본 썸네일 재확보 불가)"
     },
     {
@@ -428,7 +451,7 @@
       title:"추석 댓글 인터뷰 이벤트",
       url:"https://www.facebook.com/ads/library/?id=2153577455222050",
       thumb:"images/e7f7c1b47a133aadce04d32f8a4da557.jpg",
-      date:"2026-09-22", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-09-22", topic:"브랜드시즌협업형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 추석 연휴 계획 댓글 공유 이벤트(영상 콘텐츠)"
     },
     {
@@ -436,7 +459,7 @@
       title:"원화 RP 이자굴리기 신청 이벤트",
       url:"https://www.facebook.com/ads/library/?id=1109633408189811",
       thumb:"images/koreainvest_rp.jpg",
-      date:"2026-09-20", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-20", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 원화 RP 이자굴리기 신청+매일 확인 시 최대 3만원(26.09.21~10.06)"
     },
     {
@@ -444,7 +467,7 @@
       title:"자녀 계좌 개설 이벤트",
       url:"https://www.facebook.com/ads/library/?id=950090454802214",
       thumb:"images/koreainvest_child.jpg",
-      date:"2026-09-21", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-21", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 자녀 계좌 개설 시 국내주식 2주+투자지원금 최대 7만원"
     },
     {
@@ -452,7 +475,7 @@
       title:"압도적 혜택이 온다 이벤트 안내 영상",
       url:"https://www.youtube.com/watch?v=_5mBI0pstNs",
       thumb:"images/35ef6181bb8c4ce63b7f30eaf2a88252.jpg",
-      date:"2026-09-28", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-28", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"삼성증권 공식 유튜브 · 신규·휴면고객 국내주식 투자지원금 최대 10만원, 자녀 아동수당 계좌 이벤트, ISA/IRP 세액공제 안내(~10.30)"
     },
     {
@@ -460,7 +483,7 @@
       title:"압도적 혜택이 온다 이벤트 광고",
       url:"https://www.facebook.com/ads/library/?id=4072287366414537",
       thumb:"images/c1af2dc90233ce7b61eadb8a21b9f441.jpg",
-      date:"2026-09-27", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-27", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 신규·휴면고객 국내주식 투자지원금 최대 10만원, 자녀 아동수당 계좌 이벤트, ISA/IRP 세액공제 안내(~10.30)"
     },
     {
@@ -468,7 +491,7 @@
       title:"연금 투자의 정석 라이브 O/X 퀴즈 이벤트",
       url:"https://www.instagram.com/p/Dd3Vl-BxT1a/",
       thumb:"images/8a4f2c96e21365cc351812b3ba3a68e2.jpg",
-      date:"2026-10-01", topic:"단순참여형", status:"실측",
+      date:"2026-10-01", topic:"단순참여형", category:"연금", status:"실측",
       note:"@samsung.securities · 유튜브 라이브[연금 투자의 정석] 시청+O/X퀴즈 참여, 추첨 1,000명 아메리카노 쿠폰"
     },
     {
@@ -476,7 +499,7 @@
       title:"고객 감사제 최대 10만원 혜택 이벤트",
       url:"https://www.instagram.com/p/Dd8DiY_vyPI/",
       thumb:"images/4fbbad2709f47d685d3afaa3c02816b2.jpg",
-      date:"2026-10-01", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-01", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@samsung.securities · 비대면 계좌 개설 신규·휴면고객 대상 최대 10만원 혜택(~10.30)"
     },
     {
@@ -484,7 +507,7 @@
       title:"퇴직연금 IRP 웰컴 혜택 이벤트",
       url:"https://www.instagram.com/p/Dd711bQyPOm/",
       thumb:"images/9b97d984f92c80159f94d0996037bf60.jpg",
-      date:"2026-10-01", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-01", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · IRP 신규 개설고객 대상 최대 3만원 혜택(~10.31)"
     },
     {
@@ -492,7 +515,7 @@
       title:"발행어음 가입 이벤트",
       url:"https://www.instagram.com/p/Dd5iqMqymOO/",
       thumb:"images/dac68bebfef0146b7caddda34231e150.jpg",
-      date:"2026-10-01", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-01", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@samsung.securities · 발행어음 100만원 이상 가입 시 전원 커피쿠폰, 충전고 구간별 리워드 추첨"
     },
     {
@@ -500,7 +523,7 @@
       title:"압도적 혜택이 온다 이벤트 광고(신규 소재)",
       url:"https://www.facebook.com/ads/library/?id=1590351259510818",
       thumb:"images/312a81ab03aec53b9f51b9b575c4e944.jpg",
-      date:"2026-10-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-04", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 압도적 혜택이 온다 캠페인 신규 영상 소재(~10.30)"
     },
     {
@@ -508,7 +531,7 @@
       title:"네이버페이 받을 친구 구함 친구초대 이벤트",
       url:"https://www.facebook.com/ads/library/?id=1590969556059993",
       thumb:"images/b76f2de8c6ccda1ec7fbd9d97f1803fe.jpg",
-      date:"2026-10-01", topic:"단순참여형", status:"실측",
+      date:"2026-10-01", topic:"단순참여형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 신청만 해도 네이버페이 1,000원, 친구 초대할수록 최대 10만원"
     },
     {
@@ -516,7 +539,7 @@
       title:"휴면고객 수수료 캐시백 이벤트",
       url:"https://www.facebook.com/ads/library/?id=2338846889984660",
       thumb:"images/e9b5f6186055c7c6f84265012cca6f11.jpg",
-      date:"2026-10-02", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-02", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-09-30,2026-10-07,2026-10-14,2026-10-21,2026-10-28,2026-11-04,2026-11-11,2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 휴면고객 1주 거래 시 2만 1천원, 최대 6개월 수수료 혜택"
     },
     {
@@ -524,7 +547,7 @@
       title:"국내주식 2주+최대 7만원 혜택 이벤트",
       url:"https://www.facebook.com/ads/library/?id=1755194755751333",
       thumb:"images/fa9d0605395751c5045f048c7d134219.jpg",
-      date:"2026-09-30", topic:"상품가입유도형", status:"실측",
+      date:"2026-09-30", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 주식 첫 시작 고객 대상 국내주식 2주+최대 7만원 혜택(25.09.01~26.10.31)"
     },
     {
@@ -532,7 +555,7 @@
       title:"나무증권 X 설윤 수수료 0원 콜라보 영상",
       url:"https://www.youtube.com/watch?v=FOgjPCWFKH8",
       thumb:"images/9640b857b2324389b7e083482912d019.jpg",
-      date:"2026-09-30", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-09-30", topic:"브랜드시즌협업형", category:"계좌개설", status:"실측",
       note:"투자로그인 by NH투자증권 · 모델 설윤 콜라보, 신규·휴면고객 국내주식 수수료 24개월 0원 이벤트 홍보(~12.31)"
     },
     {
@@ -540,7 +563,7 @@
       title:"금현물 거래 이벤트",
       url:"https://www.facebook.com/ads/library/?id=2924492001225844",
       thumb:"images/c5954211dea12e496748225c083fa3f1.jpg",
-      date:"2026-10-05", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-05", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 금현물 첫 매수 고객 투자쿠폰 5,000원(선착순 500명), 누적 매수구간별 최대 금 한돈/현금 리워드 추첨(26.08.07~10.31)"
     },
     {
@@ -548,7 +571,7 @@
       title:"연 5% 특판 발행어음 한도 소진 임박 안내",
       url:"https://www.youtube.com/watch?v=Jp3JNs8jwRs",
       thumb:"images/2b4dded038672b1cb0c4af0ded624e6f.jpg",
-      date:"2026-10-08", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-08", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 연 5% 특판 발행어음 한도 소진 시 조기 마감 안내 숏폼"
     },
     {
@@ -556,7 +579,7 @@
       title:"MAPS SHOT 챌린지",
       url:"https://www.instagram.com/miraeasset.securities_official/p/DeIkg0sn35_/",
       thumb:"images/c685ccb26d5efae149d96657ebc923b8.jpg",
-      date:"2026-10-07", topic:"단순참여형", status:"실측",
+      date:"2026-10-07", topic:"단순참여형", category:"플랫폼 홍보", status:"실측",
       note:"@miraeasset.securities_official · 일상 속 MAPS 광고 촬영 후 태그 업로드 시 330명 추첨, 아이폰·애플워치 등 총 1억원 상당 경품(10.06~10.31)"
     },
     {
@@ -564,7 +587,7 @@
       title:"10월 투자 마음가짐 댓글 이벤트",
       url:"https://www.instagram.com/shinhansec_official/p/DeLPDZ6kv--/",
       thumb:"images/c787283919c562b17ad645744025bf18.jpg",
-      date:"2026-10-07", topic:"단순참여형", status:"실측",
+      date:"2026-10-07", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 공감되는 이미지 선택+댓글+친구태그 이벤트, 투썸플레이스 아메리카노 추첨(10명, 10.07~10.20)"
     },
     {
@@ -572,7 +595,7 @@
       title:"국내주식 거래 매주 1억원 당첨 이벤트 안내 영상",
       url:"https://www.instagram.com/shinhansec_official/reel/DeLrokJyXKZ/",
       thumb:"images/567f6da8f95dbaf4beeb7e0845fd03a0.jpg",
-      date:"2026-10-07", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-07", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@shinhansec_official · 주간 국내주식 거래 1억원 이상 시 8주간 총 8억원 규모 당첨 기회, 팔로우+친구태그 시 투썸플레이스 아메리카노 추첨(10명, 10.07~10.13)"
     },
     {
@@ -580,7 +603,7 @@
       title:"국민성장펀드 투자가이드",
       url:"https://www.instagram.com/miraeasset.securities_official/p/DedwtjmH4u7/",
       thumb:"images/10bf8df42b4feb7a59d589b2708315d2.jpg",
-      date:"2026-10-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-15", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@miraeasset.securities_official · 국민성장펀드 안내, 정부자금 손실 우선부담 구조+최대 1,800만원 소득공제 혜택, 마감 임박 신청 유도"
     },
     {
@@ -588,7 +611,7 @@
       title:"실기주과실 찾아주기 캠페인",
       url:"https://www.instagram.com/miraeasset.securities_official/p/DedLSgHH12w/",
       thumb:"images/34a8cb67d7aeb56adf3606e56ef36cff.jpg",
-      date:"2026-10-14", topic:"단순참여형", status:"실측",
+      date:"2026-10-14", topic:"단순참여형", category:"기타", status:"실측",
       note:"@miraeasset.securities_official · 한국예탁결제원과 함께하는 실기주과실(잊혀진 배당금) 찾아주기 캠페인, 조회 유도 안내(경품/추첨 없는 공익성 캠페인)"
     },
     {
@@ -596,7 +619,7 @@
       title:"삼성증권 연금 가입했닭! SNS 인증 현장EVENT",
       url:"https://www.instagram.com/samsung.securities/p/DebSko7RyPP/",
       thumb:"images/5bbf13a5121b5a042c25f5d031e9f515.jpg",
-      date:"2026-10-19", topic:"단순참여형", status:"실측",
+      date:"2026-10-19", topic:"단순참여형", category:"연금", status:"실측",
       note:"@samsung.securities · 잠실야구장 인생순살치킨 매장·지하철역 내 삼성증권 연금 광고 사진 촬영 후 인스타그램 업로드하면 치킨 증정(일별 50명 선착순, 10.20~10.21)"
     },
     {
@@ -604,7 +627,7 @@
       url:"https://www.facebook.com/ads/library/?id=1091972573449132",
       title:"2026 영웅결정전 실전투자대회 DA",
       thumb:"images/04772dbc10515688af5114afc08aeec8.jpg",
-      date:"2026-10-19", topic:"단순참여형", status:"실측",
+      date:"2026-10-19", topic:"단순참여형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 대한민국 실전 투자대회 2026 영웅결정전, 총상금 4억(개인 최대 1.5억), 대회 신청기간 10.15~11.08"
     },
     {
@@ -612,7 +635,7 @@
       title:"삼성증권이 치킨을 마구마구 쏜다구?! [삼성증권이 쐈닭! 1부]",
       url:"https://www.youtube.com/watch?v=fEqA2glfyEA",
       thumb:"images/db5706b371853383b8f0352b8ccd46fa.jpg",
-      date:"2026-10-16", topic:"단순참여형", status:"실측",
+      date:"2026-10-16", topic:"단순참여형", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 잠실야구장 연금 가입했닭 치킨 이벤트 현장 브이로그 영상(1부)"
     },
     {
@@ -620,7 +643,7 @@
       title:"구독 이벤트🎁 구독하면 선물준닭 #치킨 #커피 #이벤트",
       url:"https://www.youtube.com/watch?v=KninclEOepU",
       thumb:"images/bd69b5d5ea4ccc83d517371616b1f2a2.jpg",
-      date:"2026-10-19", topic:"단순참여형", status:"실측",
+      date:"2026-10-19", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · '신비한 투자사전' 영상 시청 후 구독하면 추첨을 통해 커피·치킨 증정"
     },
     {
@@ -628,7 +651,7 @@
       title:"[2026 제8회 실전투자대회] 한투배틀 참여하세요!",
       url:"https://www.youtube.com/watch?v=6cZEdMYZpLA",
       thumb:"images/a14d638f7cab5bf8389c091ccb64f19c.jpg",
-      date:"2026-10-13", topic:"단순참여형", status:"실측",
+      date:"2026-10-13", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 2026 제8회 실전투자대회 '한투배틀' 참가 안내 광고"
     },
     {
@@ -636,7 +659,7 @@
       title:"하나씩 채울수록 커지는 혜택(국내주식 고객 감사제)",
       url:"https://www.instagram.com/p/DebAdrPSX0j/",
       thumb:"images/178166c081df9505297e829bac2db64f.jpg",
-      date:"2026-10-14", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-14", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@samsung.securities · 비대면 계좌개설 신규·휴면고객 대상 조건 달성 단계별 최대 10만원 투자지원금(26.08.14~10.30)"
     },
     {
@@ -644,7 +667,7 @@
       title:"연금 준비부터 세액공제까지, IRP로 챙기세요",
       url:"https://www.instagram.com/p/Ded3TNrSg8o/",
       thumb:"images/d51bcc7850dbb89083c1f26185373b34.jpg",
-      date:"2026-10-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-16", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · 삼성증권 IRP 신규 가입 유도, 퇴직금 운용·노후 준비·세액공제 혜택 안내"
     },
     {
@@ -652,7 +675,7 @@
       title:"디폴트옵션은 무엇인가요? [궁금한 연금 이야기 EP.9]",
       url:"https://youtu.be/Dxh4T87z0xI",
       thumb:"images/6fd5865887256e328a4c275723e8db8a.jpg",
-      date:"2026-10-19", topic:"기타", status:"실측",
+      date:"2026-10-19", topic:"기타", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 퇴직연금 디폴트옵션 발동요건 설명을 통한 상품 홍보 시리즈"
     },
     {
@@ -660,7 +683,7 @@
       title:"[SSS 클래스 - ISA편]",
       url:"https://youtu.be/Mtot8fWwLZw",
       thumb:"images/6c459e5fe1b2139210ce3fe7433ec33d.jpg",
-      date:"2026-10-13", topic:"기타", status:"실측",
+      date:"2026-10-13", topic:"기타", category:"ISA", status:"실측",
       note:"삼성증권 공식 유튜브 · 드라마 패러디 브랜디드 콘텐츠로 삼성증권 ISA 절세 혜택 홍보"
     },
     {
@@ -668,7 +691,7 @@
       title:"10월 셋째 주 영웅문S# 업데이트 소식!",
       url:"https://youtu.be/tPczilb-Su4",
       thumb:"images/12571c4195be92ba6ec9a0de8bc4218c.jpg",
-      date:"2026-10-16", topic:"기타", status:"실측",
+      date:"2026-10-16", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 업데이트 소식 안내"
     },
     {
@@ -676,7 +699,7 @@
       url:"https://www.facebook.com/ads/library/?id=1438021381622917",
       title:"매주 퀴즈 풀고 경품 도전 DA",
       thumb:"images/ef43c61d5de7625fc5abdaf3c358b555.jpg",
-      date:"2026-10-15", topic:"단순참여형", status:"실측",
+      date:"2026-10-15", topic:"단순참여형", category:"플랫폼 홍보", status:"실측",
       note:"Meta 광고 라이브러리 · M-STOCK의 새 이름 MAPS, 당사 계좌 보유 개인 고객 대상 매주 퀴즈 풀고 경품 응모(26.10.01~11.04)"
     },
     {
@@ -684,7 +707,7 @@
       url:"https://www.facebook.com/ads/library/?id=976639624860214",
       title:"새로워진 투자 플랫폼 MAPS 경품 이벤트 DA",
       thumb:"images/d57c86ab60d507b76f1eb03fe0bd622c.jpg",
-      date:"2026-10-15", topic:"단순참여형", status:"실측",
+      date:"2026-10-15", topic:"단순참여형", category:"플랫폼 홍보", status:"실측",
       note:"Meta 광고 라이브러리 · MAPS 시작하고 경품(상품권 100만원)에 도전하는 이벤트 소재(26.10.01~11.04)"
     },
     {
@@ -692,7 +715,7 @@
       url:"https://www.facebook.com/ads/library/?id=2324956684983180",
       title:"나무증권 X 설윤 수수료 0원 콜라보 DA",
       thumb:"images/0135ca653d8bb8a2a20cfdbda385cd74.jpg",
-      date:"2026-10-16", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-10-16", topic:"브랜드시즌협업형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 모델 설윤 콜라보, 신규·휴면고객 국내주식 수수료 24개월 0원 이벤트 홍보(~12.31)"
     },
     {
@@ -700,7 +723,7 @@
       url:"https://www.instagram.com/samsung.securities/p/DessHP9iOgU/",
       title:"신규고객 최대 10만원 투자지원금 이벤트",
       thumb:"images/oct27_samsung_dess.jpg",
-      date:"2026-10-20", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-20", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@samsung.securities · 신규·휴면고객 국내주식 거래 시 최대 10만원 투자지원금(~10.30)"
     },
     {
@@ -708,7 +731,7 @@
       url:"https://www.instagram.com/samsung.securities/p/Dex9NW_Et-B/",
       title:"최대 10만원 혜택 이벤트 안내",
       thumb:"images/oct27_samsung_dex.jpg",
-      date:"2026-10-22", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-22", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@samsung.securities · 비대면 계좌 개설 신규·휴면고객 대상 최대 10만원 혜택(~10.30)"
     },
     {
@@ -716,7 +739,7 @@
       url:"https://www.instagram.com/samsung.securities/p/De1FHZQkrwK/",
       title:"연금 가입했닭 가을 야구 EVENT 2탄",
       thumb:"images/oct27_samsung_de1.jpg",
-      date:"2026-10-23", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-23", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · 유튜브 영상 시청 후 연말정산 필요사항 댓글 남기면 추첨 경품(10.23~10.29)"
     },
     {
@@ -724,7 +747,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DevSwRyn1Rv/",
       title:"SOL LINK 능력고사 이벤트",
       thumb:"images/oct27_shinhan_sol.jpg",
-      date:"2026-10-21", topic:"단순참여형", status:"실측",
+      date:"2026-10-21", topic:"단순참여형", category:"계좌개설", status:"실측",
       note:"@shinhansec_official · SOL LINK 계좌 퀴즈 이벤트(주식 1주)·거래 이벤트(테슬라 모델 Y), 댓글 이벤트 병행"
     },
     {
@@ -732,7 +755,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DeygSUnK_O9/",
       title:"금현물 거래 금한돈 당첨 이벤트",
       thumb:"images/oct27_shinhan_gold.jpg",
-      date:"2026-10-22", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-22", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@shinhansec_official · 금현물 거래 시 최대 금한돈·현금 리워드 당첨(~10.31), 친구 태그 댓글 시 커피 쿠폰 추첨"
     },
     {
@@ -740,7 +763,7 @@
       url:"https://www.facebook.com/ads/library/?id=1600878037626109",
       title:"우리 아이 신규계좌 더모으기 쿠폰 이벤트 DA",
       thumb:"images/oct27_kiwoom_da.jpg",
-      date:"2026-10-20", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-20", topic:"상품가입유도형", category:"계좌개설", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 우리 아이 신규계좌 개설 시 국내주식 더모으기 쿠폰 5만원+거래 시 랜덤 ETF 1주(생애 최초 신규고객)"
     },
     {
@@ -748,7 +771,7 @@
       url:"https://www.facebook.com/ads/library/?id=2118212798802244",
       title:"나무증권 선녀급 혜택 수수료 0원 DA",
       thumb:"images/oct27_nh_da.jpg",
-      date:"2026-10-21", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-10-21", topic:"브랜드시즌협업형", category:"계좌개설", status:"실측", weeks:"2026-11-11,2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 설윤 '선녀' 콘셉트 신규 소재, 신규·휴면고객 국내주식 수수료 24개월 0원 홍보(~12.31)"
     },
     {
@@ -756,7 +779,7 @@
       url:"https://www.youtube.com/watch?v=DdN4scrNBLw",
       title:"연금 가입했닭 EVENT 2탄 안내 영상",
       thumb:"images/oct27_yt_samsung_event.jpg",
-      date:"2026-10-23", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-23", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 영상 시청 후 연말정산 필요사항 댓글+구글폼 작성 시 200명 치킨 추첨"
     },
     {
@@ -764,7 +787,7 @@
       url:"https://www.youtube.com/watch?v=ikT51SNCKHk",
       title:"벼는 익을수록 고개를 든다? 연금 홍보 영상",
       thumb:"images/oct27_yt_samsung_byo.jpg",
-      date:"2026-10-26", topic:"기타", status:"실측",
+      date:"2026-10-26", topic:"기타", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 속담 패러디로 삼성증권 연금 노후준비 홍보"
     },
     {
@@ -772,7 +795,7 @@
       url:"https://www.youtube.com/watch?v=ZQ8x1s8DQjw",
       title:"신비한 투자사전 구독 이벤트 (상승장에 왜 팜?)",
       thumb:"images/oct27_yt_kis_event.jpg",
-      date:"2026-10-26", topic:"단순참여형", status:"실측",
+      date:"2026-10-26", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 영상 시청 후 구독+퀴즈 댓글, 참여 인증 시 1,400명 커피·치킨 추첨"
     },
     {
@@ -780,7 +803,7 @@
       url:"https://www.youtube.com/watch?v=xjhc9XE9pJc",
       title:"10월 넷째 주 영웅문S# 업데이트 안내",
       thumb:"images/oct27_yt_kiwoom_update.jpg",
-      date:"2026-10-23", topic:"기타", status:"실측",
+      date:"2026-10-23", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -788,7 +811,7 @@
       url:"https://www.facebook.com/ads/library/?id=2178301556411870",
       title:"IRP 세액공제 148.5만원 혜택 안내",
       thumb:"images/nov3_da_samsung_irp.jpg",
-      date:"2026-10-29", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-29", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · IRP 계좌 납입 시 연 최대 148.5만원 세액공제 혜택(총급여 5,500만원 이하 기준)"
     },
     {
@@ -796,7 +819,7 @@
       url:"https://www.facebook.com/ads/library/?id=1917803332540279",
       title:"연금저축 99만원 세액공제 혜택 안내",
       thumb:"images/nov3_da_samsung_pension.jpg",
-      date:"2026-10-29", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-29", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 연금저축 계좌 납입 시 연 최대 99만원 세액공제 혜택"
     },
     {
@@ -804,7 +827,7 @@
       url:"https://www.facebook.com/ads/library/?id=1283680891277864",
       title:"발행어음 신뢰 캠페인",
       thumb:"images/nov3_da_samsung_bond.jpg",
-      date:"2026-10-31", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-31", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · \"이자가 괜찮다고? 어! 단기로도 된다고? 음!\" 발행어음 상품 홍보"
     },
     {
@@ -812,7 +835,7 @@
       url:"https://www.facebook.com/ads/library/?id=1008168002302800",
       title:"중개형ISA 절세 혜택 안내",
       thumb:"images/nov3_da_samsung_isa.jpg",
-      date:"2026-11-01", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-01", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 중개형ISA 계좌 개설 유도, 절세+투자 혜택 홍보"
     },
     {
@@ -820,7 +843,7 @@
       url:"https://www.facebook.com/ads/library/?id=1909929213502253",
       title:"신규 계좌개설 7만원 혜택",
       thumb:"images/nov3_da_kiwoom.jpg",
-      date:"2026-10-29", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-29", topic:"상품가입유도형", category:"계좌개설", status:"실측", weeks:"2026-10-28,2026-11-04,2026-11-11,2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 비대면 종합계좌 개설 3만원+절세계좌(중개형ISA·연금저축) 개설 3만원+이벤트 5회 공유 1만원(생애최초 신규고객 한정)"
     },
     {
@@ -828,7 +851,7 @@
       url:"https://www.facebook.com/ads/library/?id=991880443959441",
       title:"시킹알파 프리미엄 한글 제공",
       thumb:"images/nov3_da_nh_seekingalpha.jpg",
-      date:"2026-10-30", topic:"기타", status:"실측",
+      date:"2026-10-30", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"Meta 광고 라이브러리 · 나무증권 고객 대상 월가 리포트 시킹알파 프리미엄 한시적 무료 제공(연 $299 상당)"
     },
     {
@@ -836,7 +859,7 @@
       url:"https://www.facebook.com/ads/library/?id=1623652929496010",
       title:"나무 앱 기능 모음 안내",
       thumb:"images/nov3_da_nh_appfeature.jpg",
-      date:"2026-10-30", topic:"기타", status:"실측",
+      date:"2026-10-30", topic:"기타", category:"플랫폼 홍보", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 물타기 계산기·내 배당·나무 커뮤니티·주식 모으기 등 나무 앱 기능 소개"
     },
     {
@@ -844,7 +867,7 @@
       url:"https://www.facebook.com/ads/library/?id=2464605814280207",
       title:"신규 계좌개설 국내주식 2주+10만원 혜택",
       thumb:"images/nov3_da_kis_newaccount.jpg",
-      date:"2026-10-31", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-31", topic:"상품가입유도형", category:"계좌개설", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · BanKIS 최초 신규 계좌개설 고객 대상 국내주식 2주+최대 10만원 혜택(11.1~12.31)"
     },
     {
@@ -852,7 +875,7 @@
       url:"https://www.facebook.com/ads/library/?id=2403384943731684",
       title:"개인투자용국채 안정적 투자 안내",
       thumb:"images/nov3_da_mirae_bond.jpg",
-      date:"2026-10-31", topic:"상품가입유도형", status:"실측",
+      date:"2026-10-31", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 원리금보장·가산금리·분리과세 혜택의 개인투자용국채 상품 홍보(퇴직연금계좌 매수 가능, 10·20년물 한정)"
     },
     {
@@ -860,7 +883,7 @@
       url:"https://www.facebook.com/ads/library/?id=1147595014512880",
       title:"중개형ISA 절세 혜택 안내",
       thumb:"images/nov3_da_mirae_isa.jpg",
-      date:"2026-11-02", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-02", topic:"상품가입유도형", category:"ISA", status:"실측",
       note:"Meta 광고 라이브러리 · MAPS 중개형ISA 계좌로 절세+목돈마련 홍보"
     },
     {
@@ -868,7 +891,7 @@
       url:"https://www.youtube.com/watch?v=t6ojjsIl7sg",
       title:"[아! 연금했닭! - 연금아]",
       thumb:"images/nov3_yt_samsung_yeongeuma.jpg",
-      date:"2026-11-02", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-02", topic:"브랜드시즌협업형", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 트로트 가수 패러디 엔터테인먼트 형식으로 연금 가입을 홍보하는 '연금 가입했닭' 캠페인 신규 에피소드"
     },
     {
@@ -876,7 +899,7 @@
       url:"https://www.youtube.com/watch?v=0-5v0Kg9_DU",
       title:"TDF가 궁금해요! [궁금한 연금 이야기 EP.10]",
       thumb:"images/nov3_yt_samsung_tdf.jpg",
-      date:"2026-10-29", topic:"기타", status:"실측",
+      date:"2026-10-29", topic:"기타", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 연금계좌 내 TDF(타겟데이트펀드) 상품을 소개하는 설명형 시리즈"
     },
     {
@@ -884,7 +907,7 @@
       url:"https://www.youtube.com/watch?v=7Qd-RhTlp1s",
       title:"10월 다섯째 주 영웅문S# 업데이트 소식!",
       thumb:"images/nov3_yt_kiwoom_update.jpg",
-      date:"2026-10-30", topic:"기타", status:"실측",
+      date:"2026-10-30", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -892,7 +915,7 @@
       url:"https://www.youtube.com/watch?v=q0i8Vq2u9ag",
       title:"구독 이벤트: 손실을 줄이는 투자법 [신비한 투자사전]",
       thumb:"images/nov3_yt_kis_event.jpg",
-      date:"2026-11-02", topic:"단순참여형", status:"실측",
+      date:"2026-11-02", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 영상 구독 이벤트와 함께 손실을 줄이는 투자법을 소개하는 '신비한 투자사전' 시리즈"
     },
     {
@@ -900,7 +923,7 @@
       url:"https://www.instagram.com/p/DfOOzYCSUu3/",
       title:"습관 루프",
       thumb:"images/nov3_ig_samsung_habit.jpg",
-      date:"2026-11-02", topic:"기타", status:"실측",
+      date:"2026-11-02", topic:"기타", category:"기타", status:"실측",
       note:"@samsung.securities · 습관 형성 심리학을 소개하며 '주식모으기' 정기매수 기능 가입을 유도하는 설명형 시리즈"
     },
     {
@@ -908,7 +931,7 @@
       url:"https://www.instagram.com/p/DfEUI2Dnybm/",
       title:"슈퍼SOL X 쓱데이 이벤트",
       thumb:"images/nov3_ig_shinhan_ssg.jpg",
-      date:"2026-10-29", topic:"단순참여형", status:"실측",
+      date:"2026-10-29", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 신한은행 쓱데이 콜라보, 경품코드 입력 시 SSG상품권 100% 증정+SOL LINK 계좌 보유 고객 투자쿠폰 1만원 지급(10.26~11.08)"
     },
     {
@@ -916,7 +939,7 @@
       title:"[TAX SMART Goes TEXAS]",
       url:"https://www.youtube.com/watch?v=N65p4kqYSfU",
       thumb:"images/nov10_yt_samsung_taxsmart.jpg",
-      date:"2026-11-04", topic:"기타", status:"실측",
+      date:"2026-11-04", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"삼성증권 공식 유튜브 · 서부영화 패러디, mPOP 절세 매매 TAX SMART 기능(세금 상식·세제개편안·TAX시뮬레이션) 홍보"
     },
     {
@@ -924,7 +947,7 @@
       title:"11월 첫째 주 영웅문S# 업데이트 소식!",
       url:"https://www.youtube.com/watch?v=A3s9NgxunsA",
       thumb:"images/nov10_yt_kiwoom_update.jpg",
-      date:"2026-11-06", topic:"기타", status:"실측",
+      date:"2026-11-06", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -932,7 +955,7 @@
       title:"구독 이벤트: 신(맛)나는 정보 조심 | 신비한 투자사전",
       url:"https://www.youtube.com/watch?v=z-uod09oOUg",
       thumb:"images/nov10_yt_kis_subscribe.jpg",
-      date:"2026-11-09", topic:"단순참여형", status:"실측",
+      date:"2026-11-09", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 영상 구독 이벤트, 1,400명 선물 추첨, '신비한 투자사전' 시리즈"
     },
     {
@@ -940,7 +963,7 @@
       title:"한국투자증권 X 무신사 - 투자도 패션도 결국 핏의 차이",
       url:"https://www.youtube.com/watch?v=-BWPEqgpayA",
       thumb:"images/nov10_yt_kis_musinsa.jpg",
-      date:"2026-11-09", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-09", topic:"브랜드시즌협업형", category:"계좌개설", status:"실측",
       note:"한국투자증권 공식 유튜브 · 무신사 콜라보, 투자도 패션도 핏의 차이 컨셉, 무진장 혜택 이벤트 안내"
     },
     {
@@ -948,7 +971,7 @@
       url:"https://www.facebook.com/ads/library/?id=28621889170823852",
       title:"미래에셋증권 MAPS 개인연금 이전 이벤트 DA",
       thumb:"images/nov10_da_mirae_pension_transfer.jpg",
-      date:"2026-11-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-04", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-12-16",
       note:"Meta 광고 라이브러리 · 미래에셋증권 MAPS로 개인연금 이전 시 조건 충족하면 최대 100만원 혜택"
     },
     {
@@ -956,7 +979,7 @@
       url:"https://www.facebook.com/ads/library/?id=1162506823104750",
       title:"미래에셋증권 개인연금 신규가입 DA",
       thumb:"images/nov10_da_mirae_pension_new.jpg",
-      date:"2026-11-05", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-05", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-12-16",
       note:"Meta 광고 라이브러리 · 세액공제 혜택과 함께 ETF·펀드·리츠 등 다양한 상품에 투자하는 미래에셋증권 개인연금 신규가입 홍보"
     },
     {
@@ -964,7 +987,7 @@
       url:"https://www.facebook.com/ads/library/?id=932458163131374",
       title:"미래에셋증권 중개형ISA 절세전략 DA",
       thumb:"images/nov10_da_mirae_isa.jpg",
-      date:"2026-11-09", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-09", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-12-16",
       note:"Meta 광고 라이브러리 · 투자 상품과 절세 혜택을 함께 고려하는 미래에셋증권 중개형ISA 홍보"
     },
     {
@@ -972,7 +995,7 @@
       url:"https://www.facebook.com/ads/library/?id=2008485130535643",
       title:"미래에셋증권 IRP 연말정산 148.5만원 세액공제 DA",
       thumb:"images/nov10_da_mirae_irp.jpg",
-      date:"2026-11-09", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-09", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-12-16",
       note:"Meta 광고 라이브러리 · 연말정산 준비, 미래에셋증권 IRP로 최대 148.5만원 세액공제 혜택 홍보(13월의 월급)"
     },
     {
@@ -980,7 +1003,7 @@
       url:"https://www.facebook.com/ads/library/?id=1440241087603919",
       title:"삼성증권 IRP 절세페스타 네이버페이 DA",
       thumb:"images/nov10_da_samsung_irp_festa.jpg",
-      date:"2026-11-05", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-05", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · IRP계좌 개설 및 순입금하고 네이버페이 상품권 최대 3만원 받기, 절세페스타 이벤트(~1/31)"
     },
     {
@@ -988,7 +1011,7 @@
       url:"https://www.facebook.com/ads/library/?id=2216899668855929",
       title:"삼성증권 연금저축 절세페스타 네이버페이 DA",
       thumb:"images/nov10_da_samsung_pension_festa.jpg",
-      date:"2026-11-05", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-05", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 연금저축 순입금하고 네이버페이 상품권 최대 3만원 받기, 절세페스타 이벤트(~1/31)"
     },
     {
@@ -996,7 +1019,7 @@
       url:"https://www.facebook.com/ads/library/?id=2989563524743645",
       title:"삼성증권 일반계좌 vs 중개형ISA 세금비교 DA",
       thumb:"images/nov10_da_samsung_isa_compare.jpg",
-      date:"2026-11-05", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-05", topic:"상품가입유도형", category:"ISA", status:"실측",
       note:"Meta 광고 라이브러리 · 일반계좌와 중개형ISA 세금 혜택 비교, mPOP에서 중개형ISA 개설 유도"
     },
     {
@@ -1004,7 +1027,7 @@
       url:"https://www.facebook.com/ads/library/?id=29190951503922660",
       title:"나무증권 연금저축·IRP 148.5만원 세액공제 DA",
       thumb:"images/nov10_da_nh_tax_pension.jpg",
-      date:"2026-11-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-04", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 연말 세금 절감, NH투자증권 나무 연금저축·IRP로 최대 148.5만원 세액공제 홍보"
     },
     {
@@ -1012,7 +1035,7 @@
       url:"https://www.facebook.com/ads/library/?id=1791922925407946",
       title:"SOL LINK 퀴즈+친구태그 이벤트 DA",
       thumb:"images/nov10_da_shinhan_sollink_quiz.jpg",
-      date:"2026-11-04", topic:"단순참여형", status:"실측",
+      date:"2026-11-04", topic:"단순참여형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · SOL LINK 계좌 개설 후 퀴즈 맞히면 국내주식 1주 추첨, 팔로우+친구태그 시 커피 추첨(11.4~11.10)"
     },
     {
@@ -1020,7 +1043,7 @@
       url:"https://www.facebook.com/ads/library/?id=1443365817920222",
       title:"한국투자증권 X 무신사 Fit하게 시작하자 DA",
       thumb:"images/nov10_da_kis_musinsa.jpg",
-      date:"2026-11-08", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-08", topic:"브랜드시즌협업형", category:"계좌개설", status:"실측",
       note:"Meta 광고 라이브러리 · 무신사 콜라보, 뱅키스 주식계좌 최초 신규개설 시 무신사 베네핏·한투배틀 파이널리그·N적립 등 혜택"
     },
     {
@@ -1028,7 +1051,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DfTu-xsqeHY/",
       title:"SOL LINK 퀴즈 맞히고 주식 1주 받기 이벤트",
       thumb:"images/nov10_ig_shinhan_sollink_quiz.jpg",
-      date:"2026-11-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-04", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@shinhansec_official · SOL LINK 계좌 개설 후 퀴즈 정답 시 국내주식 1주 랜덤 지급(~12.24), 친구 태그 댓글 시 커피 쿠폰 추첨"
     },
     {
@@ -1036,7 +1059,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DfQxKhjn27_/",
       title:"IRP 신규 개설 신세계 상품권 이벤트",
       thumb:"images/nov10_ig_shinhan_irp_gift.jpg",
-      date:"2026-11-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-04", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@shinhansec_official · IRP 신규 개설 후 100만원 이상 순입금 시 신세계 상품권 최대 3만원(10.01~12.31)"
     },
     {
@@ -1044,7 +1067,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DfgoyZYn3e1/",
       title:"11월 투자 마음가짐 공유 댓글 이벤트",
       thumb:"images/nov10_ig_shinhan_winter_mind.jpg",
-      date:"2026-11-09", topic:"단순참여형", status:"실측",
+      date:"2026-11-09", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 나만의 투자 마음가짐을 스토리·댓글로 공유 시 커피 쿠폰 추첨(11.09~11.22)"
     },
     {
@@ -1052,7 +1075,7 @@
       url:"https://www.youtube.com/watch?v=vAKZtbeTeLo",
       title:"연금의 미래를 보는 안목 연금 투자 홍보 영상",
       thumb:"images/nov17_yt_mirae_pension.jpg",
-      date:"2026-11-16", topic:"기타", status:"실측",
+      date:"2026-11-16", topic:"기타", category:"연금", status:"실측",
       note:"미래에셋 스마트머니 채널 · AI 자산배분 기반 연금 투자 브랜드 영상"
     },
     {
@@ -1060,7 +1083,7 @@
       url:"https://www.youtube.com/watch?v=rpOxO5Zapis",
       title:"우리들의 하루 EP.3 부모님 특.ZIP",
       thumb:"images/nov17_yt_mirae_hanaru.jpg",
-      date:"2026-11-11", topic:"기타", status:"실측",
+      date:"2026-11-11", topic:"기타", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 채널 · 일상 공감 숏폼 시리즈, 공감 순간을 댓글로 남기도록 유도"
     },
     {
@@ -1068,7 +1091,7 @@
       url:"https://www.youtube.com/watch?v=H5BjetpupIE",
       title:"11월 둘째 주 영웅문S# 업데이트 안내",
       thumb:"images/nov17_yt_kiwoom_update.jpg",
-      date:"2026-11-13", topic:"기타", status:"실측",
+      date:"2026-11-13", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -1076,7 +1099,7 @@
       url:"https://www.youtube.com/watch?v=YJZ5NqaZw-k",
       title:"NH농협금융 올원더풀 1주년 감사제 댓글 이벤트",
       thumb:"images/nov17_yt_nh_allwonderful.jpg",
-      date:"2026-11-11", topic:"단순참여형", status:"실측",
+      date:"2026-11-11", topic:"단순참여형", category:"기타", status:"실측",
       note:"NH투자증권 공식 유튜브 · 영상 시청 후 기억에 남는 원더풀한 순간 댓글 시 배달의민족 3만원권 100명 추첨(11.11~11.30)"
     },
     {
@@ -1084,7 +1107,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DfrGOPHKy1I/",
       title:"국내주식 거래 테슬라 모델 Y 당첨 이벤트",
       thumb:"images/nov17_ig_shinhan_tesla.jpg",
-      date:"2026-11-13", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-13", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@shinhansec_official · SOL LINK 계좌 주 100만원 이상 거래 시 매주 테슬라 모델 Y 추첨(10.01~12.24), 친구 태그 댓글 이벤트 병행(11.13~11.19)"
     },
     {
@@ -1092,7 +1115,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/Dfl_4JHqUht/",
       title:"IRP 신규 개설 신세계 상품권 이벤트 2탄",
       thumb:"images/nov17_ig_shinhan_irp.jpg",
-      date:"2026-11-11", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-11", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@shinhansec_official · IRP 신규 개설 후 100만원 이상 순입금 시 신세계 상품권 3만원(10.01~12.31), 친구 태그 댓글 이벤트 병행"
     },
     {
@@ -1100,7 +1123,7 @@
       url:"https://www.instagram.com/namuh_official/p/DfrJxm0HYLG/",
       title:"나무증권 신규고객 특판 발행어음 안내",
       thumb:"images/nov17_ig_namuh_bill.jpg",
-      date:"2026-11-13", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-13", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@namuh_official · 나무 신규고객 선착순 특판 발행어음 연 5.05%(세전), 총 한도 1,300억원(10.12~12.30)"
     },
     {
@@ -1108,7 +1131,7 @@
       url:"https://www.instagram.com/namuh_official/reel/DfmAOFpBOXi/",
       title:"나무증권 X 설윤 광화문 미디어 인증샷 이벤트",
       thumb:"images/nov17_ig_namuh_seolyun.jpg",
-      date:"2026-11-11", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-11", topic:"브랜드시즌협업형", category:"기타", status:"실측",
       note:"@namuh_official · 광화문 LUUX 전광판 설윤 영상 인증샷 이벤트 안내(~11.15)"
     },
     {
@@ -1116,7 +1139,7 @@
       url:"https://www.instagram.com/kiwoom.official/p/DfqcsMRj0ZC/",
       title:"키움증권 IRP X 컨디션 크크펜션 팝업",
       thumb:"images/nov17_ig_kiwoom_popup.jpg",
-      date:"2026-11-13", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-13", topic:"브랜드시즌협업형", category:"연금", status:"실측",
       note:"@kiwoom.official · 서울 세종대로 팝업(11.25~12.06), 신규 IRP 개설 현장 이벤트와 사전 방문 신청 혜택"
     },
     {
@@ -1124,7 +1147,7 @@
       url:"https://www.facebook.com/ads/library/?id=1498695389990369",
       title:"연금저축 이전 네이버페이 최대 60만원 DA",
       thumb:"images/nov17_da_samsung_pension_npay.jpg",
-      date:"2026-11-11", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-11", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 삼성증권으로 연금저축 이전 시 Npay 최대 60만원, 절세페스타"
     },
     {
@@ -1132,7 +1155,7 @@
       url:"https://www.facebook.com/ads/library/?id=2034507734176302",
       title:"IRP 개설 네이버페이 3만원 DA",
       thumb:"images/nov17_da_samsung_irp_npay.jpg",
-      date:"2026-11-11", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-11", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · IRP 개설·순입금 시 네이버페이 상품권 최대 3만원(~1.31)"
     },
     {
@@ -1140,7 +1163,7 @@
       url:"https://www.facebook.com/ads/library/?id=1664555855138462",
       title:"퇴직연금 IRP 연금력 UP DA",
       thumb:"images/nov17_da_samsung_retire_irp.jpg",
-      date:"2026-11-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-16", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-11-11,2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 삼성증권 IRP 시작하고 연금력 UP 퇴직연금 상품 홍보 소재"
     },
     {
@@ -1148,7 +1171,7 @@
       url:"https://www.facebook.com/ads/library/?id=1701471084828271",
       title:"연금의 미래를 보는 안목 DA",
       thumb:"images/nov17_da_mirae_pension.jpg",
-      date:"2026-11-15", topic:"기타", status:"실측",
+      date:"2026-11-15", topic:"기타", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 연금 투자 브랜드 영상 광고(AI로 더 넓게, 깊이 있는 자산배분)"
     },
     {
@@ -1156,7 +1179,7 @@
       url:"https://www.facebook.com/ads/library/?id=1666787958229474",
       title:"중개형 ISA 최대 502만원 DA",
       thumb:"images/nov17_da_kiwoom_isa.jpg",
-      date:"2026-11-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-15", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 중개형 ISA 시작 시 최대 502만원, 20·30 올리브영 상품권 5천원 추가"
     },
     {
@@ -1164,7 +1187,7 @@
       url:"https://www.facebook.com/ads/library/?id=1609093637065021",
       title:"연금저축 연말혜택 최대 800만원 DA",
       thumb:"images/nov17_da_kiwoom_pension.jpg",
-      date:"2026-11-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-16", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 연금저축 입금·타사이전·만기ISA 연금전환 시 최대 800만원 혜택"
     },
     {
@@ -1172,7 +1195,7 @@
       url:"https://www.facebook.com/ads/library/?id=2284604375656738",
       title:"나무 연금저축 이전 최대 50만원 DA",
       thumb:"images/nov17_da_nh_pension.jpg",
-      date:"2026-11-13", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-13", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 타사 연금저축 나무로 이전 시 순입금 구간별 최대 50만원 지급"
     },
     {
@@ -1180,7 +1203,7 @@
       url:"https://www.facebook.com/ads/library/?id=2369939570416984",
       title:"나무 중개형 ISA 개설 안내 DA",
       thumb:"images/nov17_da_nh_isa.jpg",
-      date:"2026-11-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-10", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 중개형 ISA 비과세 혜택(서민형 400만원)과 나무 ISA 계좌 개설 유도"
     },
     {
@@ -1188,7 +1211,7 @@
       url:"https://www.facebook.com/ads/library/?id=2345083659661117",
       title:"나무 특판 발행어음 DA",
       thumb:"images/nov17_da_nh_bill.jpg",
-      date:"2026-11-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-10", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 신규고객 특판 발행어음 181일 4.7%, 365일 5.05%(세전)"
     },
     {
@@ -1196,7 +1219,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/Df1PcpDH8tA/",
       title:"슈퍼SOL 포인트 자동투자 론칭 기념 이벤트",
       thumb:"images/nov18_ig_shinhan_point_auto.jpg",
-      date:"2026-11-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-17", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@shinhansec_official · 포인트 자동투자 가입 시 마이신한포인트 3,000P, 매수 체결 시 7,000P 추가 지급(11.16~12.31)"
     },
     {
@@ -1204,7 +1227,7 @@
       url:"https://www.instagram.com/miraeasset.securities_official/p/Df0nSeOH3WT/",
       title:"[갈림길] 성과급 500만원 투자 선택 댓글 투표",
       thumb:"images/nov18_ig_mirae_gallimgil.jpg",
-      date:"2026-11-17", topic:"단순참여형", status:"실측",
+      date:"2026-11-17", topic:"단순참여형", category:"기타", status:"실측",
       note:"@miraeasset.securities_official · 성과급 500만원을 한 번에 vs 나눠서 매수 고정댓글 투표 후 이유 댓글 참여(경품 안내 없음)"
     },
     {
@@ -1212,7 +1235,7 @@
       url:"https://www.facebook.com/ads/library/?id=1678630673657120",
       title:"채권 투자는 MAPS에서 DA",
       thumb:"images/nov18_da_mirae_bond_maps.jpg",
-      date:"2026-11-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-17", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-12-16",
       note:"Meta 광고 라이브러리 · MAPS 앱에서 채권 투자 확인 유도 소재(채권 3종 소재 중 1종)"
     },
     {
@@ -1220,7 +1243,7 @@
       url:"https://www.facebook.com/ads/library/?id=1817061329609308",
       title:"나무 국내주식 수수료 24개월 0원 DA",
       thumb:"images/nov18_da_namuh_fee0.jpg",
-      date:"2026-11-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-17", topic:"상품가입유도형", category:"계좌개설", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · '우대 아니고 진짜 0원' 카피, 신규·휴면 고객 국내주식 수수료 24개월 0원(~12.31)"
     },
     {
@@ -1228,7 +1251,7 @@
       url:"https://www.youtube.com/watch?v=2fk4SQxmn5U",
       title:"한국투자증권 연 5% ISA중개형 특판 RP 영상",
       thumb:"images/nov18_yt_kis_isa_rp.jpg",
-      date:"2026-11-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-18", topic:"상품가입유도형", category:"ISA", status:"실측",
       note:"한국투자증권 공식 유튜브 · ISA 중개형 연 5% 특판 RP 홍보 숏폼(15초)"
     },
     {
@@ -1236,7 +1259,7 @@
       url:"https://www.instagram.com/samsung.securities/p/DfycoV3Etok/",
       title:"연말정산 전 IRP 챙기기, 다이렉트 IRP 안내",
       thumb:"images/nov18_ig_samsung_irp.jpg",
-      date:"2026-11-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-16", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · IRP 세액공제 최대 148.5만원(연 900만원 납입), mPOP 비대면 가입·운용수수료 0원 다이렉트 IRP(12.31 납입분까지)"
     },
     {
@@ -1244,7 +1267,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/Df6tzGhn-xv/",
       title:"연금저축 보너스 이벤트",
       thumb:"images/nov20_ig_shinhan_pension.jpg",
-      date:"2026-11-19", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-19", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@shinhansec_official · 연금저축 최초 신규 후 10만원 이상 입금/자동이체 시 커피 쿠폰(최대 2잔), 순입금 구간별 신세계 상품권 최대 150만원, 퇴직금 입금 시 3만원(10.01~12.31)"
     },
     {
@@ -1252,7 +1275,7 @@
       url:"https://www.facebook.com/ads/library/?id=1849862503026800",
       title:"연금저축 시작은 삼성증권에서 DA",
       thumb:"images/nov20_da_samsung_pension.jpg",
-      date:"2026-11-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-18", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-11-11,2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · '든든한 노후 준비의 시작' 카피, 삼성증권 연금저축 가입 유도 소재(연금저축·IRP 영상 소재와 동일 캠페인)"
     },
     {
@@ -1260,7 +1283,7 @@
       url:"https://www.facebook.com/ads/library/?id=2179810342894106",
       title:"나무증권 금현물 금테크 DA",
       thumb:"images/nov20_da_namuh_gold.jpg",
-      date:"2026-11-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-18", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · '내 동년배들 다 나무로 금테크 한다' 카피, 1g 단위 소액 거래·양도/배당/이자 소득세 면제 KRX 금현물 투자 홍보"
     },
     {
@@ -1268,7 +1291,7 @@
       url:"https://www.youtube.com/watch?v=sFNEuTHr9dQ",
       title:"11월 셋째 주 영웅문S# 업데이트 소식!",
       thumb:"images/nov20_yt_kiwoom_update.jpg",
-      date:"2026-11-20", topic:"기타", status:"실측",
+      date:"2026-11-20", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -1276,7 +1299,7 @@
       url:"https://www.youtube.com/watch?v=Oxd1xr3xOpo",
       title:"NH투자증권 AI 로보어드바이저 소개 영상",
       thumb:"images/nov20_yt_namuh_robo.jpg",
-      date:"2026-11-20", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-20", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"NH투자증권 · AI 기반 보유종목 진단·자동투자(리밸런싱) 로보어드바이저 서비스, 기존 계좌로 가입·기본보수 없이 성과수수료 15%"
     },
     {
@@ -1284,7 +1307,7 @@
       title:"[소문으로 들었SOL] 하이록스 댓글 이벤트",
       url:"https://www.youtube.com/watch?v=AbjMvTu3rAQ",
       thumb:"images/nov24_yt_shinhan_hyrox.jpg",
-      date:"2026-11-20", topic:"단순참여형", status:"실측",
+      date:"2026-11-20", topic:"단순참여형", category:"기타", status:"실측",
       note:"신한투자증권 공식 유튜브(알파TV) · 하이록스 체험기 영상, 운동 흑역사 댓글 작성 시 추첨으로 크리스피크림 도넛 기프티콘 증정"
     },
     {
@@ -1292,7 +1315,7 @@
       url:"https://www.instagram.com/samsung.securities/p/DgE865lyk_9/",
       title:"'사회적 증거' 심리 해설 콘텐츠(중개형 ISA 160만 가입자 언급)",
       thumb:"images/nov24_ig_samsung_social_proof.jpg",
-      date:"2026-11-23", topic:"기타", status:"실측",
+      date:"2026-11-23", topic:"기타", category:"ISA", status:"실측",
       note:"@samsung.securities · 사회적 증거 심리 해설형 카드뉴스, 삼성증권 중개형 ISA 가입자 160만명(2026.5 기준) 언급 — 투자교육 성격이 강해 선별 애매"
     },
     {
@@ -1300,7 +1323,7 @@
       url:"https://www.facebook.com/ads/library/?id=1786200182663439",
       title:"중개형ISA 이전 최대 100만원 DA(다이내믹 소재)",
       thumb:"images/nov24_da_kiwoom_isa502.jpg",
-      date:"2026-11-22", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-22", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 광고 카피는 계좌개설·순입금 시 최대 502만원, 이미지는 ISA 이전 최대 100만원·삼성전자 추첨 혜택(기존 502만원 캠페인의 11/22 신규 소재)"
     },
     {
@@ -1308,7 +1331,7 @@
       url:"https://www.facebook.com/ads/library/?id=1516777580507324",
       title:"연말맞이 연금저축 WELCOME 혜택UP DA",
       thumb:"images/nov24_da_kiwoom_pension800.jpg",
-      date:"2026-11-22", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-22", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"Meta 광고 라이브러리 · 연금저축 입금·타사이전·만기ISA 연금전환 시 최대 800만원(~12.31), 타사이전·ISA 만기환 2배 인정 신규 소재"
     },
     {
@@ -1316,7 +1339,7 @@
       url:"https://www.facebook.com/ads/library/?id=1553391949924342",
       title:"특판 발행어음 연 5.0% DA",
       thumb:"images/nov24_da_kiwoom_bill50.jpg",
-      date:"2026-11-22", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-22", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-11-18,2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 키움증권 신규 특판 발행어음 세전 연 5.0%, 1인 최대 10억원"
     },
     {
@@ -1324,7 +1347,7 @@
       url:"https://www.youtube.com/watch?v=GEDnj2sn9K0",
       title:"주식 사면 디즈니 입장권·맥도날드가 무료? 국경 없는 투자회담 1화",
       thumb:"images/nov24_yt_mirae_gukgyeong1.jpg",
-      date:"2026-11-20", topic:"기타", status:"실측",
+      date:"2026-11-20", topic:"기타", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 채널 · 김대호 진행 글로벌 투자 토크쇼 1화, 6개국 증시 거래 규칙 비교(해외주식 브랜드 콘텐츠)"
     },
     {
@@ -1332,7 +1355,7 @@
       url:"https://www.youtube.com/watch?v=XGR7LB8f5Nw",
       title:"국경 없는 투자회담 예고편",
       thumb:"images/nov24_yt_mirae_gukgyeong_teaser.jpg",
-      date:"2026-11-18", topic:"기타", status:"실측",
+      date:"2026-11-18", topic:"기타", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 채널 · 글로벌 투자 토크쇼 오픈 예고(11.20 첫 공개)"
     },
     {
@@ -1340,7 +1363,7 @@
       url:"https://www.youtube.com/watch?v=LdelLLVZ6Fk",
       title:"[연금교습소 Season2] 7교시 연금 수령 요건과 한도",
       thumb:"images/nov24_yt_samsung_pension_class7.jpg",
-      date:"2026-11-23", topic:"기타", status:"실측",
+      date:"2026-11-23", topic:"기타", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 연금 수령 요건·한도 설명 시리즈, 모니모 마이연금 서비스 안내 링크 포함"
     },
     {
@@ -1348,7 +1371,7 @@
       url:"https://www.youtube.com/watch?v=LRZMZ8AJiJI",
       title:"퇴직연금 디폴트옵션, 방치된 연금을 깨우는 자동운용 [연금백세 7화]",
       thumb:"images/nov24_yt_nh_default_option.jpg",
-      date:"2026-11-23", topic:"기타", status:"실측",
+      date:"2026-11-23", topic:"기타", category:"연금", status:"실측",
       note:"NH투자증권 공식 유튜브 · 연금백세 7화, 퇴직연금 디폴트옵션(사전지정운용) 개념·활용 설명 시리즈"
     },
     {
@@ -1356,7 +1379,7 @@
       url:"https://www.facebook.com/ads/library/?id=1193282559927796",
       title:"머니코믹스 X 나무 연말 배당 꿀팁 DA",
       thumb:"images/nov25_da_nh_moneycomics.jpg",
-      date:"2026-11-24", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-24", topic:"브랜드시즌협업형", category:"플랫폼 홍보", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 머니코믹스와 나무가 함께 챙기는 연말 배당, 나무 MTS 배당 플랜 소개 숏폼(같은 머니코믹스 캠페인으로 주식모으기·AI 차트분석 편도 집행)"
     },
     {
@@ -1364,7 +1387,7 @@
       url:"https://www.instagram.com/samsung.securities/p/DgMTdCwEjG-/",
       title:"유튜브 라이브 [채권, 투자해볼까?] O/X 퀴즈 이벤트",
       thumb:"images/nov27_ig_samsung_bond_live.jpg",
-      date:"2026-11-26", topic:"단순참여형", status:"실측",
+      date:"2026-11-26", topic:"단순참여형", category:"기타", status:"실측",
       note:"@samsung.securities · 11.27(금) 16시 유튜브 라이브 시청 후 구글폼 채권 O/X 퀴즈 제출 시 추첨 1,000명 투썸 아메리카노(발표 12.4)"
     },
     {
@@ -1372,7 +1395,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgMgXv0ttMh/",
       title:"2026 한투트렌드 연말결산 친구 태그 댓글 이벤트",
       thumb:"images/nov27_ig_kis_trend_yearend.jpg",
-      date:"2026-11-26", topic:"단순참여형", status:"실측",
+      date:"2026-11-26", topic:"단순참여형", category:"기타", status:"실측",
       note:"@bankiszone · 친구 태그 댓글 후 DM 링크로 한투트렌드 연말결산 퀴즈 정답 제출 시 추첨 100명 교촌치킨 3만원권(11.25~11.27)"
     },
     {
@@ -1380,7 +1403,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgL3_GjB4x3/",
       title:"가만히 있으면 0원, 뱅키스 MMW-CMA 신규 개설 이벤트",
       thumb:"images/nov27_ig_kis_mmw_cma.jpg",
-      date:"2026-11-26", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-26", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@bankiszone · MMW-CMA 신규 개설 시 100원~1만원 랜덤 지급, 11.30 잔고 1천만원 이상 시 1만원(고객당 최대 1만원, 11.16~11.30), AI 제작 영상"
     },
     {
@@ -1388,7 +1411,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DgJ1vmUn6gW/",
       title:"중개형ISA 이벤트 '소리질러~ 라우럴~'",
       thumb:"images/nov27_ig_shinhan_isa.jpg",
-      date:"2026-11-25", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-25", topic:"상품가입유도형", category:"ISA", status:"실측",
       note:"@shinhansec_official · 중개형ISA 신규개설 현금 1만원, 순입금 구간별 최대 100만원, 국내상장 ETF 거래 시 최대 10만원 추첨(10.01~12.31)"
     },
     {
@@ -1396,7 +1419,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DgL-_DoSigb/",
       title:"블랙프라이데이 쇼핑·투자 스타일 댓글 참여",
       thumb:"images/nov27_ig_shinhan_blackfriday.jpg",
-      date:"2026-11-26", topic:"단순참여형", status:"실측",
+      date:"2026-11-26", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 증권사 직원들의 블프 쇼핑·투자 토크 영상, 직감파 vs 신중파 쇼핑·투자 스타일 댓글 참여(경품 안내 없음)"
     },
     {
@@ -1404,7 +1427,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DgHajuPKm2J/",
       title:"커피 고르는 기준 취향 vs 가성비 댓글 참여",
       thumb:"images/nov27_ig_shinhan_coffee.jpg",
-      date:"2026-11-24", topic:"단순참여형", status:"실측",
+      date:"2026-11-24", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 비싸도 취향 vs 합리적 가격, 커피 고르는 기준 댓글 공유 참여 영상(경품 안내 없음)"
     },
     {
@@ -1412,7 +1435,7 @@
       url:"https://www.youtube.com/watch?v=mF6f_bL1Jqc",
       title:"11월 넷째 주 영웅문S# 업데이트 소식!",
       thumb:"images/nov27_yt_kiwoom_update.jpg",
-      date:"2026-11-27", topic:"기타", status:"실측",
+      date:"2026-11-27", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -1420,7 +1443,7 @@
       url:"https://www.youtube.com/watch?v=Ktx52Cry7kk",
       title:"행복한 노후를 위한 나만의 집, TDF로 완성하세요",
       thumb:"images/nov27_yt_mirae_tdf.jpg",
-      date:"2026-11-26", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-26", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"미래에셋 스마트머니 · 은퇴 시점별 주식·채권 비중을 조정하는 글라이드패스 기반 TDF 연금투자 홍보 영상"
     },
     {
@@ -1428,7 +1451,7 @@
       url:"https://www.youtube.com/watch?v=iCvad2ctFO4",
       title:"부자의 비밀은 종목이 아니었다? [연금서프라이즈 2화]",
       thumb:"images/nov27_yt_nh_pension_surprise.jpg",
-      date:"2026-11-26", topic:"기타", status:"실측",
+      date:"2026-11-26", topic:"기타", category:"연금", status:"실측",
       note:"NH투자증권 공식 유튜브 · 연금서프라이즈 2화 나이별 연금 투자전략(100세시대연구소 제작), 퇴직연금·IRP 기초 EP1/EP2 동시 공개"
     },
     {
@@ -1436,7 +1459,7 @@
       url:"https://www.youtube.com/watch?v=eCrmdbJgBiE",
       title:"2026년 마지막 한투배틀 파이널 참여 안내",
       thumb:"images/nov27_yt_hantu_battle.jpg",
-      date:"2026-11-27", topic:"단순참여형", status:"실측",
+      date:"2026-11-27", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 · 2026년 마지막 실전투자대회 '한투배틀 파이널' 참가 유도 영상"
     },
     {
@@ -1444,7 +1467,7 @@
       url:"https://www.youtube.com/watch?v=2bO3snDzKDk",
       title:"연말정산 Q&A, 13월의 보너스 | 글로벌 투자하는 연금",
       thumb:"images/nov27_yt_mirae_yearend.jpg",
-      date:"2026-11-27", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-27", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"미래에셋 스마트머니 · 연금 전문 세무사가 6가지 질문으로 정리한 연금저축·IRP 세액공제 활용법(글로벌 투자하는 연금 시리즈)"
     },
     {
@@ -1452,7 +1475,7 @@
       url:"https://www.facebook.com/ads/library/?id=2059938204715118",
       title:"나무 연금저축 연말 입금 이벤트 DA",
       thumb:"images/nov27_da_nh_pension.jpg",
-      date:"2026-11-24", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-24", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 연말 개인연금 순입금 구간별 최대 50만원, 600만원 순입금 시 1만원 캐시백·한우 99명 추첨(~12/31)"
     },
     {
@@ -1460,7 +1483,7 @@
       url:"https://www.instagram.com/namuh_official/p/DgPM5VtCUov/",
       title:"선녀님 목격담 퀴즈 댓글 이벤트",
       thumb:"images/nov30_ig_namuh_quiz.jpg",
-      date:"2026-11-27", topic:"단순참여형", status:"실측",
+      date:"2026-11-27", topic:"단순참여형", category:"기타", status:"실측",
       note:"@namuh_official · 팔로우+좋아요+퀴즈 정답 댓글, 투썸플레이스 아메리카노 10명(11.27~12.06)"
     },
     {
@@ -1468,7 +1491,7 @@
       url:"https://www.instagram.com/miraeasset.securities_official/p/DgOi8NYn0j0/",
       title:"[최소한의 세금상식] 투자편 01 연금계좌 과세이연",
       thumb:"images/nov30_ig_mirae_pensiontax.jpg",
-      date:"2026-11-27", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-27", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@miraeasset.securities_official · 일반계좌 vs 연금계좌 비교, 과세이연·복리효과로 연금저축 절세 강조(카드뉴스 시리즈)"
     },
     {
@@ -1476,7 +1499,7 @@
       url:"https://www.instagram.com/bankiszone/p/DgOYmbaiJ1W/",
       title:"[해외파생] 해외옵션 주요상품 알아보기",
       thumb:"images/nov30_ig_kis_option.jpg",
-      date:"2026-11-27", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-27", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@bankiszone · 해외파생상품 해외옵션 주요 상품 소개 카드뉴스"
     },
     {
@@ -1484,7 +1507,7 @@
       url:"https://www.youtube.com/watch?v=fw_a2kWSc70",
       title:"주식 손실, 지금 팔까? 더 기다릴까? 국경 없는 투자회담 2화",
       thumb:"images/nov30_yt_mirae_gukgyeong2.jpg",
-      date:"2026-11-27", topic:"기타", status:"실측",
+      date:"2026-11-27", topic:"기타", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 채널 · 김대호 진행 글로벌 투자 토크쇼 2화, 6개국 투자자 손절·익절 밸런스게임(해외주식 브랜드 콘텐츠)"
     },
     {
@@ -1492,7 +1515,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DgW2ACpKKP-/",
       title:"중개형ISA 이벤트 팔로우+친구태그 댓글 이벤트",
       thumb:"images/dec1_ig_shinhan_isa_tag.jpg",
-      date:"2026-11-30", topic:"단순참여형", status:"실측",
+      date:"2026-11-30", topic:"단순참여형", category:"ISA", status:"실측",
       note:"@shinhansec_official · 계정 팔로우 후 중개형ISA 이벤트 공유할 친구 태그 댓글 시 투썸 아메리카노 10명 추첨(11.30~12.06), ISA 신규 현금 1만원·순입금 최대 100만원 안내"
     },
     {
@@ -1500,7 +1523,7 @@
       url:"https://www.instagram.com/samsung.securities/p/DgWiBi1y5kY/",
       title:"'미래 자아 연속성' 심리 해설 콘텐츠(연금저축·IRP 세액공제 언급)",
       thumb:"images/dec1_ig_samsung_future_self.jpg",
-      date:"2026-11-30", topic:"기타", status:"실측",
+      date:"2026-11-30", topic:"기타", category:"연금", status:"실측",
       note:"@samsung.securities · 미래 자아 연속성 심리 해설 카드뉴스, 연말 전 연금저축·IRP 세액공제 및 ISA 만기자금 연금이전 공제 한도 추가 안내"
     },
     {
@@ -1508,7 +1531,7 @@
       url:"https://www.facebook.com/ads/library/?id=1838836623928668",
       title:"중개형ISA 타사이전 최대 40만원 상품권 DA",
       thumb:"images/dec1_da_samsung_isa_move.jpg",
-      date:"2026-11-29", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-29", topic:"상품가입유도형", category:"ISA", status:"실측",
       note:"Meta 광고 라이브러리 · 중개형ISA 타사이전 100만원 이상 순입금 시 최대 40만원 상품권(~1/31)"
     },
     {
@@ -1516,7 +1539,7 @@
       url:"https://www.facebook.com/ads/library/?id=937905425954567",
       title:"중개형ISA 신규 최대 10만원 상품권 DA",
       thumb:"images/dec1_da_samsung_isa_welcome.jpg",
-      date:"2026-11-29", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-29", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 중개형ISA 신규고객 10만원 이상 순입금 시 최대 10만원 상품권(~1/31)"
     },
     {
@@ -1524,7 +1547,7 @@
       url:"https://www.facebook.com/ads/library/?id=1030318695994046",
       title:"ISA 중개형 RP 연 5% 혜택 DA",
       thumb:"images/dec1_da_kis_isa_rp.jpg",
-      date:"2026-11-30", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-30", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 올해 마지막 절세 혜택, ISA 중개형 RP 연 5% 특판"
     },
     {
@@ -1532,7 +1555,7 @@
       url:"https://www.facebook.com/ads/library/?id=1378585385348732",
       title:"한투에서 연말 절세 완성하기 DA",
       thumb:"images/dec1_da_kis_yearend_tax.jpg",
-      date:"2026-11-30", topic:"상품가입유도형", status:"실측",
+      date:"2026-11-30", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · ISA중개형·IRP·개인연금 연말 절세 a to z 안내"
     },
     {
@@ -1540,7 +1563,7 @@
       url:"https://www.youtube.com/watch?v=JNWEinKJY-k",
       title:"절세도 투자도 미래에셋증권 연금으로",
       thumb:"images/dec1_yt_mirae_pension.jpg",
-      date:"2026-12-01", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-01", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"미래에셋 스마트머니 · 연금저축·IRP 최대 연 148.5만원 세액공제 + AI 자산배분 투자 연금 광고 영상"
     },
     {
@@ -1548,7 +1571,7 @@
       url:"https://www.youtube.com/watch?v=Lwhn6Le3hzk",
       title:"퇴직연금 실물이전 금융사 고르는 기준 [궁금한 연금 이야기 EP.11]",
       thumb:"images/dec1_yt_samsung_irp_transfer.jpg",
-      date:"2026-12-01", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-01", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 · 보유 상품 매도 없이 옮기는 퇴직연금 실물이전 안내 및 증권사 선택 기준"
     },
     {
@@ -1556,7 +1579,7 @@
       url:"https://www.instagram.com/kiwoom.official/p/DgJ1ehhmO1A/",
       title:"컨디션 X 키움증권 IRP 크크펜션 팝업스토어 OPEN",
       thumb:"images/dec01_ig_kiwoom_popup_open.jpg",
-      date:"2026-11-25", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-25", topic:"브랜드시즌협업형", category:"연금", status:"실측",
       note:"@kiwoom.official · 시청 프레스센터 서울마당 보도광장 팝업(11.25~12.06), 신규 IRP 개설과 다양한 현장 이벤트"
     },
     {
@@ -1564,7 +1587,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgKEbFvvviB/",
       title:"한투배틀 MUSINSA 파이널리그 참가 안내",
       thumb:"images/dec01_ig_kis_battle_musinsa.jpg",
-      date:"2026-11-25", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-11-25", topic:"브랜드시즌협업형", category:"기타", status:"실측",
       note:"@bankiszone · 한투배틀 MUSINSA 파이널리그 참가 신청(~12.2), 대회 11.9~12.4, 뱅키스 계좌 보유 고객 1인 1계좌"
     },
     {
@@ -1572,7 +1595,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgMfvabSiMr/",
       title:"2026 한국투자증권 캠퍼스 투어 KAIST",
       thumb:"images/dec01_ig_kis_campus_kaist.jpg",
-      date:"2026-11-26", topic:"기타", status:"실측",
+      date:"2026-11-26", topic:"기타", category:"기타", status:"실측",
       note:"@bankiszone · 12.08(화) KAIST 캠퍼스 투어 행사, FICC운용부 특강·MTS/리서치 팁, 참여자 한정 굿즈 증정(대학생 대상 행사라 채용 홍보 성격과의 경계 선별 애매)"
     },
     {
@@ -1580,7 +1603,7 @@
       url:"https://www.facebook.com/ads/library/?id=2093152834651597",
       title:"나무 AI 차분이·시킹알파 앱 기능 DA",
       thumb:"images/dec01_da_namuh_ai_chart.jpg",
-      date:"2026-11-29", topic:"기타", status:"실측",
+      date:"2026-11-29", topic:"기타", category:"플랫폼 홍보", status:"실측", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 시킹알파 프리미엄 한시적 무료, 차트를 쉽게 풀어주는 AI 차분이, 직관적 화면 등 나무 앱 기능 소개"
     },
     {
@@ -1588,7 +1611,7 @@
       url:"https://www.youtube.com/watch?v=71igKJ7NONY",
       title:"이별 후, 주식으로 산다 ep.1",
       thumb:"images/dec01_yt_kis_breakup_ep1.jpg",
-      date:"2026-11-27", topic:"기타", status:"실측",
+      date:"2026-11-27", topic:"기타", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 뱅키스 대학생 서포터즈 제작 웹드라마 1편, 이별 후 증권맨이 되려는 남자와 '한국이'의 계약(170초)"
     },
     {
@@ -1596,7 +1619,7 @@
       url:"https://www.youtube.com/watch?v=XTLQI8o9Qrg",
       title:"이별 후, 주식으로 산다 ep.2",
       thumb:"images/dec01_yt_kis_breakup_ep2.jpg",
-      date:"2026-11-27", topic:"기타", status:"실측",
+      date:"2026-11-27", topic:"기타", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 뱅키스 대학생 서포터즈 제작 웹드라마 2편, 투자 목표·위험관리 미션과 '한국이'의 정체 공개(124초)"
     },
     {
@@ -1604,7 +1627,7 @@
       url:"https://www.youtube.com/watch?v=QWEEB4MuYjE",
       title:"AI 로보어드바이저로 내 자산 진단부터 맞춤 전략까지 [화목한오픈스탁 174회]",
       thumb:"images/dec01_yt_nh_roboadvisor174.jpg",
-      date:"2026-11-26", topic:"기타", status:"실측",
+      date:"2026-11-26", topic:"기타", category:"기타", status:"실측",
       note:"NH투자증권 공식 유튜브 · AI 로보어드바이저(콴텍 협업) 보유종목 진단·맞춤 전략·24시간 이상징후 감시 서비스 체험 소개"
     },
     {
@@ -1612,7 +1635,7 @@
       url:"https://www.youtube.com/watch?v=pYhNfy5QwDg",
       title:"절세계좌 하루라도 빨리 만들어야 하는 이유 [방구석 ETF학개론 5화]",
       thumb:"images/dec01_yt_kiwoom_taxacct.jpg",
-      date:"2026-11-25", topic:"기타", status:"실측",
+      date:"2026-11-25", topic:"기타", category:"연금", status:"실측",
       note:"채널K by 키움증권 · ISA 손익통산·비과세, 연금저축·IRP 세액공제·과세이연 등 절세계좌 3가지 설명 시리즈(투자교육 성격이 강해 선별 애매)"
     },
     {
@@ -1620,7 +1643,7 @@
       url:"https://www.youtube.com/watch?v=tYyQlDhJx30",
       title:"신용거래 및 담보비율 | 한투 사용백서",
       thumb:"images/dec01_yt_kis_credit_guide.jpg",
-      date:"2026-11-24", topic:"기타", status:"실측",
+      date:"2026-11-24", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"한국투자증권 공식 유튜브 · 한투 앱 신용거래·담보비율 사용법 안내 시리즈(사용백서, 투자교육 경계 선별 애매)"
     },
     {
@@ -1628,7 +1651,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/DgZgSuzKByH/",
       title:"계좌 고르는 기준 이벤트 vs 수수료 혜택 댓글 참여",
       thumb:"images/dec02_ig_shinhan_sollink.jpg",
-      date:"2026-12-01", topic:"단순참여형", status:"실측",
+      date:"2026-12-01", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 주식 계좌 선택 기준(이벤트 vs 수수료 혜택) 댓글 참여, SOL LINK 계좌로 매주 국내주식 100만원 이상 거래 시 테슬라 추첨 안내"
     },
     {
@@ -1636,7 +1659,7 @@
       url:"https://www.youtube.com/watch?v=0oYRsl0b6Qc",
       title:"[추모 특집] 가치투자의 거인 워런 버핏을 보내며 도서 증정 이벤트",
       thumb:"images/dec02_yt_kis_buffett.jpg",
-      date:"2026-12-02", topic:"단순참여형", status:"실측",
+      date:"2026-12-02", topic:"단순참여형", category:"기타", status:"실측",
       note:"한국투자증권 공식 유튜브 · 워런 버핏 추모 특집 영상과 도서 증정 이벤트(제목 기준, 설명란에 상세 조건 없음)"
     },
     {
@@ -1644,7 +1667,7 @@
       url:"https://www.youtube.com/watch?v=mmLu03oDGnc",
       title:"발행어음 선택의 기준은 이제 삼성증권",
       thumb:"images/dec02_yt_samsung_note.jpg",
-      date:"2026-12-02", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-02", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"삼성증권 공식 유튜브 · 원리금 지급 발행어음의 안정성 강조 광고 영상(약정/적립 중도상환 시 약정수익률 50% 지급)"
     },
     {
@@ -1652,7 +1675,7 @@
       url:"https://www.youtube.com/watch?v=1kDARTAeOtk",
       title:"[연금교습소 Season2] 8교시 연금소득 종합과세",
       thumb:"images/dec02_yt_samsung_pension_class8.jpg",
-      date:"2026-12-02", topic:"기타", status:"실측",
+      date:"2026-12-02", topic:"기타", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 연금소득 종합과세 기준과 인출 전략 설명 시리즈, 모니모 마이연금 서비스 안내 링크 포함"
     },
     {
@@ -1660,7 +1683,7 @@
       url:"https://www.youtube.com/watch?v=36LJnEfXx4E",
       title:"남의 말 듣고 주식 사 본 사람 손~ 두 친구 EP.1 댓글 이벤트",
       thumb:"images/dec02_yt_mirae_twofriends1.jpg",
-      date:"2026-12-02", topic:"단순참여형", status:"실측",
+      date:"2026-12-02", topic:"단순참여형", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 · AI 애니메이션 [두 친구] 1화, 구독·좋아요 후 경험 댓글+네이버폼 응모 시 80명 버거킹 쿠폰 추첨(12.2~12.8)"
     },
     {
@@ -1668,7 +1691,7 @@
       url:"https://www.facebook.com/ads/library/?id=1477755337779083",
       title:"중개형 ISA 최대 111만원 현금 혜택 DA",
       thumb:"images/dec03_da_shinhan_isa.jpg",
-      date:"2026-12-02", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-02", topic:"상품가입유도형", category:"ISA", status:"실측", weeks:"2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 중개형ISA 신규개설 1만원 100% 지급, 순입금 구간별 최대 100만원, ETF 거래 최대 10만원 추첨 등 최대 111만원(~12/31)"
     },
     {
@@ -1676,7 +1699,7 @@
       url:"https://www.youtube.com/watch?v=BxK-3NIZKQE",
       title:"발행어음은 네 글자만 보면 된다",
       thumb:"images/dec03_yt_samsung_note.jpg",
-      date:"2026-12-03", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-03", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"삼성증권 · 발행어음은 앞에 붙은 네 글자(삼성증권)만 보면 된다, 발행어음 가입 유도 광고 영상"
     },
     {
@@ -1684,7 +1707,7 @@
       url:"https://www.youtube.com/watch?v=Pb_Nnxi0WJo",
       title:"뜻밖의 재회, 다시 보게 된 ELS [연금서프라이즈 3화]",
       thumb:"images/dec03_yt_nh_els.jpg",
-      date:"2026-12-03", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-03", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"NH투자증권 · 연금서프라이즈 3화 '연금계좌에서 ELS 투자하기' 시리즈(EP1 수익구조, EP2 투자 전 확인할 3가지 함께 공개)"
     },
     {
@@ -1692,7 +1715,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/Dgep_LgEja1/",
       title:"SOL LINK 활성화 선착순 투자쿠폰 이벤트",
       thumb:"images/dec4_ig_shinhan_sollink_fcfs.jpg",
-      date:"2026-12-03", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-03", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@shinhansec_official · 매일 오전 10시 선착순 신청 시 국내주식 투자쿠폰 1만원(매일 3천명, 조건 충족 시), 4주간 주차별 진행(11.19~12.16)"
     },
     {
@@ -1700,7 +1723,7 @@
       url:"https://www.instagram.com/namuh_official/p/DgewfaIAaBs/",
       title:"나무 연금저축 투쁠 한우 코스 혜택",
       thumb:"images/dec4_ig_namuh_pension_hanwoo.jpg",
-      date:"2026-12-03", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-03", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@namuh_official · 연금저축 순입금 캐시백 1만원 쿠폰, 세액공제 최대 99만원+1++ 한우, 순입금 인정금액별 최대 50만원 리워드(타사 이전 2배 인정)"
     },
     {
@@ -1708,7 +1731,7 @@
       url:"https://www.youtube.com/watch?v=NMrpOoBOd8k",
       title:"AI·휴머노이드, 10년 뒤 대세 투자처는? 국경 없는 투자회담 3화",
       thumb:"images/dec4_yt_mirae_gukgyeong3.jpg",
-      date:"2026-12-04", topic:"기타", status:"실측",
+      date:"2026-12-04", topic:"기타", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 채널 · 김대호 진행 글로벌 투자 토크쇼 3화, 6개국 패널의 10년 투자처·은퇴자금·파이어족 토크(해외주식 브랜드 콘텐츠)"
     },
     {
@@ -1716,7 +1739,7 @@
       url:"https://www.youtube.com/watch?v=-hXEQsiIdBY",
       title:"12월 첫째 주 영웅문S# 업데이트 소식!",
       thumb:"images/dec4_yt_kiwoom_update.jpg",
-      date:"2026-12-04", topic:"기타", status:"실측",
+      date:"2026-12-04", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -1724,7 +1747,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DgglLvhjzrw/",
       title:"미국주식 24시간 거래 시작 친구태그 댓글 이벤트",
       thumb:"images/dec07_ig_shinhan_us24h.jpg",
-      date:"2026-12-04", topic:"단순참여형", status:"실측",
+      date:"2026-12-04", topic:"단순참여형", category:"기타", status:"실측",
       note:"@shinhansec_official · 12/7부터 미국주식 24시간 거래·종일주문·실시간 무료시세 안내, 팔로우+친구태그 댓글 시 추첨 50명 아메리카노(12.4~12.10)"
     },
     {
@@ -1732,7 +1755,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DghLyFmNIKx/",
       title:"리더의 절세전집 1화 타이타닉 · 절세명작 어워즈 이벤트",
       thumb:"images/dec07_ig_kis_taxaward.jpg",
-      date:"2026-12-04", topic:"단순참여형", status:"실측",
+      date:"2026-12-04", topic:"단순참여형", category:"연금", status:"실측",
       note:"@bankiszone · 임원 대상 절세 AI 영상 시리즈 1화(누진세), 연금 유튜브 구독+회차 댓글+캡처 제출 시 추첨 1,000명 상품권(11.27~12.11)"
     },
     {
@@ -1740,7 +1763,7 @@
       url:"https://www.instagram.com/samsung.securities/p/Dgg8SZ-y8Xq/",
       title:"연말 전에 챙기면 좋은 '절세 3종'(중개형ISA·해외주식 양도세·연금저축)",
       thumb:"images/dec07_ig_samsung_tax3.jpg",
-      date:"2026-12-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-04", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · 중개형 ISA 비과세, 해외주식 양도세 절세, 연금저축·IRP 합산 900만원 세액공제를 정리한 연말 절세 콘텐츠"
     },
     {
@@ -1748,7 +1771,7 @@
       url:"https://www.facebook.com/ads/library/?id=1724860045878975",
       title:"연말맞이 연금저축 최대 300만원 혜택 DA",
       thumb:"images/dec07_da_kiwoom_pension300.jpg",
-      date:"2026-12-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-04", topic:"상품가입유도형", category:"연금", status:"실측", weeks:"2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 연금저축 입금·타사이전·만기ISA 연금전환 시 최대 300만원(~12.31), '연말정산 준비 끝' 신규 소재(기존 최대 800만원 WELCOME 소재와 별도)"
     },
     {
@@ -1756,7 +1779,7 @@
       url:"https://www.youtube.com/watch?v=ZIPWpBS-dug",
       title:"[연금교습소 Season2] 9교시 부득이한 사유 인출",
       thumb:"images/dec07_yt_samsung_pension_class9.jpg",
-      date:"2026-12-07", topic:"기타", status:"실측",
+      date:"2026-12-07", topic:"기타", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 부득이한 사유 연금 인출 요건·한도와 배우자 승계 설명 시리즈, 모니모 마이연금 서비스 안내 링크 포함"
     },
     {
@@ -1764,7 +1787,7 @@
       url:"https://www.youtube.com/watch?v=heRyaw1zZs4",
       title:"너 절세는 하고 다니냐?? [삼시세끼, 느와르편]",
       thumb:"images/dec07_yt_samsung_samsiseggi.jpg",
-      date:"2026-12-07", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-07", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · '삼성증권에서 시작하는 세금 아끼기(삼시세끼)' 느와르 콘셉트 절세 광고, 연금저축·중개형ISA·IRP 가입 유도(연금은 지금, 삼성증권)"
     },
     {
@@ -1772,7 +1795,7 @@
       url:"https://www.youtube.com/watch?v=8WIP3BhqALU",
       title:"누가 절세 안hani? | 절세미인(節稅美人) ep.1",
       thumb:"images/dec07_yt_kis_jeolsemiin.jpg",
-      date:"2026-12-04", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-04", topic:"상품가입유도형", category:"ISA", status:"실측",
       note:"한국투자증권 공식 유튜브 · AI 아나운서 '하니' 첫 등장, 중개형 ISA로 절세하는 법 소개하는 절세미인 시리즈 1화(AI 제작)"
     },
     {
@@ -1780,7 +1803,7 @@
       url:"https://www.instagram.com/miraeasset.securities_official/p/Dgo-KK1Hzzk/",
       title:"[최소한의 세금상식] 투자편 02 S&P500 ETF 계좌별 세금",
       thumb:"images/dec08_ig_mirae_etftax.jpg",
-      date:"2026-12-07", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-07", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@miraeasset.securities_official · 같은 S&P500 ETF도 미국 증시·국내 증시·연금계좌별 세금이 다름, 연금저축·IRP 절세 강조(카드뉴스 시리즈)"
     },
     {
@@ -1788,7 +1811,7 @@
       url:"https://www.instagram.com/shinhansec_official/reel/Dgo_aY_yUmU/",
       title:"연금저축 이벤트 팔로우+친구태그 댓글 이벤트",
       thumb:"images/dec08_ig_shinhan_pension_tag.jpg",
-      date:"2026-12-07", topic:"단순참여형", status:"실측",
+      date:"2026-12-07", topic:"단순참여형", category:"연금", status:"실측",
       note:"@shinhansec_official · 연금저축 신규·입금 시 커피쿠폰, 순입금 구간별 신세계상품권 최대 150만원(~12.31) 안내, 팔로우+친구태그 댓글 시 추첨 10명 아메리카노(12.7~12.13)"
     },
     {
@@ -1796,7 +1819,7 @@
       url:"https://www.instagram.com/namuh_official/p/Dgo8y1JEdts/",
       title:"PC로 만나는 나무증권 나무 Max 주요 기능",
       thumb:"images/dec08_ig_namuh_max.jpg",
-      date:"2026-12-07", topic:"기타", status:"실측",
+      date:"2026-12-07", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"@namuh_official · PC(맥·윈도우) 트레이딩 나무 Max 소개, AI 마켓 요약·편집형 현재가/차트·멀티차트·미니모드 등 주요 기능 안내"
     },
     {
@@ -1804,7 +1827,7 @@
       url:"https://www.facebook.com/ads/library/?id=1796036089192847",
       title:"발행어음 1주년 기념 특판·온라인 가입 DA",
       thumb:"images/dec08_da_kiwoom_note1st.jpg",
-      date:"2026-12-06", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-06", topic:"상품가입유도형", category:"기타", status:"실측", weeks:"2026-12-02,2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 문구: 발행어음 1주년 특판 3개월물 세전 연 5.25%(1인 100억), 수시형 연 3.10% / 이미지: 발행어음도 온라인으로 키움, 신규가입 연 5%·기존고객 연 4.4%, 상품별 10억원 한도"
     },
     {
@@ -1812,7 +1835,7 @@
       url:"https://www.facebook.com/ads/library/?id=1202249862319229",
       title:"이번 달 공모주 청약 일정 확인 DA",
       thumb:"images/dec09_da_mirae_ipo.jpg",
-      date:"2026-12-07", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-07", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"Meta 광고 라이브러리 · 공모주 청약은 미래에셋증권에서, 이번 달 공모주 청약 일정 확인 유도(온라인 청약 수수료 2,000원, 실버등급 이상 면제)"
     },
     {
@@ -1820,7 +1843,7 @@
       url:"https://www.youtube.com/watch?v=Z8NAslq4BGw",
       title:"내 관심종목, 살까 말까? 두 친구 EP.2 댓글 이벤트",
       thumb:"images/dec09_yt_mirae_twofriends2.jpg",
-      date:"2026-12-09", topic:"단순참여형", status:"실측",
+      date:"2026-12-09", topic:"단순참여형", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 · AI 애니메이션 [두 친구] 2화, '나만의 투자 기준은?' 댓글 작성 시 80명 버거킹 몬스터와퍼세트 쿠폰 추첨"
     },
     {
@@ -1828,7 +1851,7 @@
       url:"https://www.youtube.com/watch?v=Vzrx0sqFSVo",
       title:"손쉽게 관리하는 미국주식 포트폴리오 서비스, 웰스테크",
       thumb:"images/dec09_yt_mirae_wealthtech.jpg",
-      date:"2026-12-09", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-09", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 · 다이렉트인덱싱 서비스 웰스테크 소개(맞춤 포트폴리오 생성, 일괄 매매·성과 관리, 다른 투자자 포트폴리오 참고)"
     },
     {
@@ -1836,7 +1859,7 @@
       url:"https://www.youtube.com/watch?v=Rvyxj66f3RE",
       title:"연말정산 기본공제의 요건은 무엇인가요? [궁금한 연금 이야기 EP.12]",
       thumb:"images/dec09_yt_samsung_yearend.jpg",
-      date:"2026-12-08", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-08", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 · 연말정산 기본공제 소득·연령요건과 부양가족 공제 시 놓치기 쉬운 사례 안내(연금 시리즈)"
     },
     {
@@ -1844,7 +1867,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgtLco_Bu1R/",
       title:"리더의 절세전집 2화 앨리스의 이상한 절세나라 · 절세명작 어워즈 이벤트",
       thumb:"images/dec10_ig_kis_alice.jpg",
-      date:"2026-12-09", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-09", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 임원 대상 절세 AI 영상 시리즈 2화(연금계좌 IRP·연금저축 세액공제 최대 148.5만원), 절세명작 어워즈 투표 댓글 이벤트 추첨 1,000명 상품권(11.27~12.11)"
     },
     {
@@ -1852,7 +1875,7 @@
       url:"https://www.youtube.com/watch?v=IUNZY_HGti8",
       title:"새로워진 미래에셋증권 MTS, MAPS | 세계의 모든 자산을 미래로",
       thumb:"images/dec10_yt_mirae_maps.jpg",
-      date:"2026-12-10", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-12-10", topic:"브랜드시즌협업형", category:"플랫폼 홍보", status:"실측",
       note:"미래에셋증권 스마트머니 · M-STOCK이 MAPS로 바뀐다는 MTS 리뉴얼 광고(AI투자·글로벌 자산 시야), '미래로출근중' 롱버전 함께 공개"
     },
     {
@@ -1860,7 +1883,7 @@
       url:"https://www.youtube.com/watch?v=XCWZQJIUiC0",
       title:"2050년에서 온 전화, 미래의 내가 알려준 숫자 [연금서프라이즈 4화]",
       thumb:"images/dec10_yt_nh_tdf.jpg",
-      date:"2026-12-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-10", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"NH투자증권 · 연금서프라이즈 4화 '연금의 꽃, TDF' 시리즈(EP1 TDF 숫자의 의미, EP2 내 연금에 맞는 TDF 선택 함께 공개)"
     },
     {
@@ -1868,7 +1891,7 @@
       url:"https://www.instagram.com/samsung.securities/p/DgwPJxLSNYS/",
       title:"컬러의 해방 · 도전하고 싶은 색 댓글 이벤트",
       thumb:"images/dec11_ig_samsung_color.jpg",
-      date:"2026-12-10", topic:"단순참여형", status:"실측",
+      date:"2026-12-10", topic:"단순참여형", category:"기타", status:"실측",
       note:"@samsung.securities · 팔로우+좋아요+댓글로 도전해보고 싶은 색 공유 시 10명 추첨 교촌 허니콤보 세트(12.9~12.16)"
     },
     {
@@ -1876,7 +1899,7 @@
       url:"https://www.instagram.com/samsung.securities/reel/DgwOgRcSP7X/",
       title:"삼성증권 발행어음 1편 | 어음이라는데 위험한 거 아니야?",
       thumb:"images/dec11_ig_samsung_note1.jpg",
-      date:"2026-12-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-10", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@samsung.securities · 해달 캐릭터 애니메이션으로 발행어음의 개념을 설명하는 상품 소개 쇼츠 시리즈 1편"
     },
     {
@@ -1884,7 +1907,7 @@
       url:"https://www.instagram.com/samsung.securities/reel/DgwOvtiyPFs/",
       title:"삼성증권 발행어음 2편 | 네 가지 상품, 뭐가 다를까?",
       thumb:"images/dec11_ig_samsung_note2.jpg",
-      date:"2026-12-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-10", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@samsung.securities · 발행어음 수시형·약정형·적립형·CMA발행어음형 4종 차이를 해달 애니메이션으로 소개하는 시리즈 2편"
     },
     {
@@ -1892,7 +1915,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgwAdNUBcfh/",
       title:"주말, 밤에도 열리는 MMW형 CMA · 뱅키스 개설 이벤트",
       thumb:"images/dec11_ig_kis_mmwcma.jpg",
-      date:"2026-12-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-10", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@bankiszone · 영상통화 없이 비대면 MMW형 CMA 개설(우대 수익률 연 3.32%, ~12.22), 개설 시 100원~1만원 랜덤 지급·잔고 1천만원 이상 1만원(12.4~1.31)"
     },
     {
@@ -1900,7 +1923,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgvwN6rh_BI/",
       title:"리더의 절세전집 3화 은계좌 금계좌 · 절세명작 어워즈 이벤트",
       thumb:"images/dec11_ig_kis_goldaccount.jpg",
-      date:"2026-12-10", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-10", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 3화(IRP vs 연금저축 세액공제 한도·투자상품·중도인출 비교), 절세명작 어워즈 투표 댓글 이벤트 추첨 1,000명 상품권(11.27~12.11)"
     },
     {
@@ -1908,7 +1931,7 @@
       url:"https://www.youtube.com/watch?v=9KErl_ZTKwQ",
       title:"12월 둘째 주 영웅문S# 업데이트 소식!",
       thumb:"images/dec11_yt_kiwoom_update.jpg",
-      date:"2026-12-11", topic:"기타", status:"실측",
+      date:"2026-12-11", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -1916,7 +1939,7 @@
       url:"https://www.instagram.com/miraeasset.securities_official/p/DgzPQfbn6ip/",
       title:"[최소한의 세금상식] 투자편 03 월배당 ETF 분배금 계좌별 세금",
       thumb:"images/dec14_ig_mirae_monthlyetf.jpg",
-      date:"2026-12-11", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-11", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@miraeasset.securities_official · 월배당 ETF 분배금을 일반계좌와 연금계좌(연금저축·IRP) 중 어디서 받느냐에 따라 세금·건강보험료가 달라짐을 안내(카드뉴스 시리즈)"
     },
     {
@@ -1924,7 +1947,7 @@
       url:"https://www.instagram.com/miraeasset.securities_official/p/Dgyn2IQn_3D/",
       title:"미국주식 거래시간 확대 하루 23시간 50분 거래",
       thumb:"images/dec14_ig_mirae_ustrading.jpg",
-      date:"2026-12-11", topic:"기타", status:"실측",
+      date:"2026-12-11", topic:"기타", category:"기타", status:"실측",
       note:"@miraeasset.securities_official · 미국주식 하루 23시간 50분 거래, 10분 휴장 중 예약주문 가능, 실시간 시세 24시간 확인 안내"
     },
     {
@@ -1932,7 +1955,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DgyTvlgvMna/",
       title:"리더의 절세전집 4화 잭과 절세 콩나무 · 절세명작 어워즈 이벤트",
       thumb:"images/dec14_ig_kis_jack.jpg",
-      date:"2026-12-11", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-11", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 4화(ISA 만기자금 60일 내 연금계좌 이전 시 10%·최대 300만원 추가 세액공제), 절세명작 어워즈 투표 댓글 이벤트 추첨 1,000명 상품권(11.27~12.11)"
     },
     {
@@ -1940,7 +1963,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DgzKvGtEuer/",
       title:"나만의 투자 마음가짐 공유 스토리·댓글 이벤트",
       thumb:"images/dec14_ig_shinhan_mindset.jpg",
-      date:"2026-12-11", topic:"단순참여형", status:"실측",
+      date:"2026-12-11", topic:"단순참여형", category:"기타", status:"실측", weeks:"2026-12-09,2026-12-16",
       note:"@shinhansec_official · 연말 투자 마음가짐·목표를 스토리(계정 태그+#투자마음가짐) 또는 댓글로 공유 시 10명 투썸 아메리카노, 선정작은 1월 콘텐츠 주인공(12.11~12.24)"
     },
     {
@@ -1948,7 +1971,7 @@
       url:"https://www.facebook.com/ads/library/?id=1817490429550683",
       title:"키움 DRX 2027 LoL 선수단 팬사인회 응모 DA",
       thumb:"images/dec14_da_kiwoom_drx.jpg",
-      date:"2026-12-11", topic:"브랜드시즌협업형", status:"실측",
+      date:"2026-12-11", topic:"브랜드시즌협업형", category:"기타", status:"실측", weeks:"2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · 키움 DRX 2027 LoL 선수단(해태·루시드·스카웃·바이퍼·듀로) 팬사인회 150명 추첨, 정회원·비대면 계좌 보유 고객 대상(12.10~12.20)"
     },
     {
@@ -1956,7 +1979,7 @@
       url:"https://www.youtube.com/watch?v=eXetv8eL9s0",
       title:"[연금교습소 Season2] 10교시 연금 치트키 총정리",
       thumb:"images/dec14_yt_samsung_pension10.jpg",
-      date:"2026-12-14", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-14", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 · 연금교습소 시즌2 마지막 회, 연금계좌 세액공제·중개형ISA·납입한도·해외투자·IRP 퇴직금 절세·종합과세 관리 총정리, 모니모 마이연금 유도"
     },
     {
@@ -1964,7 +1987,7 @@
       url:"https://www.youtube.com/watch?v=_gUAa393tBY",
       title:"연말정산 특별세액공제, 어떻게 받을 수 있나요? [궁금한 연금 이야기 EP.13]",
       thumb:"images/dec14_yt_samsung_yearend13.jpg",
-      date:"2026-12-14", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-14", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 · 연말정산 특별세액공제(보험료·의료비·교육비) 대상과 공제 방법 안내(연금 시리즈)"
     },
     {
@@ -1972,7 +1995,7 @@
       url:"https://www.instagram.com/samsung.securities/reel/Dg82k5WyuQN/",
       title:"듣기 시작하면 노후가 편안해진다? 연금력 주파수 (잘해준SHOW)",
       thumb:"images/dec15_ig_samsung_pension.jpg",
-      date:"2026-12-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-15", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · 김해준·김기필·최준 출연 연말정산 캠페인 숏폼, 연금력은 올리고 노후·세금 걱정은 줄이는 삼성증권 연금 홍보"
     },
     {
@@ -1980,7 +2003,7 @@
       url:"https://www.instagram.com/samsung.securities/reel/Dg6KoB-SRf-/",
       title:"연금술사가 연금 관리를 배운 이유 (feat. mPOP)",
       thumb:"images/dec15_ig_samsung_alchemist.jpg",
-      date:"2026-12-14", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-14", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · 18세기 연금술사 패러디 숏폼, mPOP으로 퇴직연금·연금저축·연금ETF 관리하는 '진정한 연금술' 홍보"
     },
     {
@@ -1988,7 +2011,7 @@
       url:"https://www.instagram.com/bankiszone/reel/Dg6LjfJybcD/",
       title:"리더의 절세전집 5화 임원이 된 신데렐라",
       thumb:"images/dec15_ig_kis_cinderella.jpg",
-      date:"2026-12-14", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-14", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 5화(임원 승진 시 퇴직금 중간정산분 IRP 입금 → 퇴직소득세 과세이연·연금수령 시 30~50% 절세), 임원전용상담센터 안내"
     },
     {
@@ -1996,7 +2019,7 @@
       url:"https://www.instagram.com/bankiszone/reel/Dg8nxHrtwNR/",
       title:"리더의 절세전집 6화 퇴직금과 싸운 돈키호테",
       thumb:"images/dec15_ig_kis_donquixote.jpg",
-      date:"2026-12-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-15", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 6화(DC계좌 이자·배당·매매차익은 금융소득이 아닌 퇴직금으로 분류, 건보료·금융소득종합과세 무관), 연금관리센터 상담 안내"
     },
     {
@@ -2004,7 +2027,7 @@
       url:"https://www.facebook.com/ads/library/?id=1174263852124813",
       title:"토스증권 AI 해외주식 정보 DA",
       thumb:"images/dec15_da_toss_ai.jpg",
-      date:"2026-12-14", topic:"기타", status:"실측",
+      date:"2026-12-14", topic:"기타", category:"플랫폼 홍보", status:"실측", weeks:"2026-12-09,2026-12-16",
       note:"Meta 광고 라이브러리 · '익숙하지 않은 해외주식 감에 기대지 않도록' 토스증권 AI 앱 기능 광고(같은 캠페인 '쏟아지는 해외 정보 속 길 잃지 않도록' DCO 변형도 집행)"
     },
     {
@@ -2012,7 +2035,7 @@
       url:"https://www.youtube.com/watch?v=KanSKzf3ueQ",
       title:"김해준, 김기필, 최준과 연말정산을 준비하다?! [연말정산 잘해준SHOW]",
       thumb:"images/dec15_yt_samsung_yearend.jpg",
-      date:"2026-12-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-15", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 공식 유튜브 · 루미나 윤아 진행, 김해준·김기필·최준과 연말정산 Q&A로 ISA·IRP·퇴직연금·로보일임서비스 소개"
     },
     {
@@ -2020,7 +2043,7 @@
       url:"https://www.instagram.com/miraeasset.securities_official/p/DhCCLh8H26V/",
       title:"[최소한의 세금상식] 인출편 01 연금 1,500만원 초과 수령 시 세금",
       thumb:"images/dec18_ig_mirae_pensiontax.jpg",
-      date:"2026-12-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-17", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@miraeasset.securities_official · 연금을 연 1,500만원 넘게 받을 때 기준·합산 금액·과세 선택지 정리, 연금저축·IRP 연금소득세 안내(카드뉴스 시리즈)"
     },
     {
@@ -2028,7 +2051,7 @@
       url:"https://www.instagram.com/samsung.securities/reel/DhCFl60yAFw/",
       title:"최준도 가입하는 연금저축계좌?! (잘해준SHOW)",
       thumb:"images/dec18_ig_samsung_choijun.jpg",
-      date:"2026-12-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-17", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · [연말정산 잘해준 SHOW] 숏폼, 연말정산이 처음인 최준에게 연금저축계좌 가입 추천"
     },
     {
@@ -2036,7 +2059,7 @@
       url:"https://www.instagram.com/samsung.securities/reel/DhAEhueynBK/",
       title:"절세는 기세로 하는 거여! 김기필 연말정산 꿀팁 (잘해준SHOW)",
       thumb:"images/dec18_ig_samsung_kimgipil.jpg",
-      date:"2026-12-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-16", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · [연말정산 잘해준 SHOW] 김기필 티저 숏폼, 연말정산 절세 핵심 포인트를 본편에서 확인하도록 유도"
     },
     {
@@ -2044,7 +2067,7 @@
       url:"https://www.instagram.com/samsung.securities/p/Dg9diybyJ0i/",
       title:"인지적 오프로딩 · mPOP 퇴직연금 ETF 모으기",
       thumb:"images/dec18_ig_samsung_etfauto.jpg",
-      date:"2026-12-15", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-15", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@samsung.securities · '인지적 오프로딩' 심리 소개 후 DC·IRP 계좌에서 ETF를 정한 주기(매일·매주·매달)로 자동 매수하는 mPOP 퇴직연금 ETF 모으기 서비스 홍보"
     },
     {
@@ -2052,7 +2075,7 @@
       url:"https://www.instagram.com/bankiszone/reel/Dg_MoZupBgf/",
       title:"리더의 절세전집 7화 황금 성과급 알을 낳은 거위",
       thumb:"images/dec18_ig_kis_goose.jpg",
-      date:"2026-12-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-16", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 7화(경영성과급을 DC계좌로 적립하면 퇴직소득 과세, 실효세율 31.5%→14.3% 예시), 연금관리센터 상담 안내"
     },
     {
@@ -2060,7 +2083,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DhBzjHbxImo/",
       title:"리더의 절세전집 8화 견우와 직녀의 소득한도",
       thumb:"images/dec18_ig_kis_gyeonwoo.jpg",
-      date:"2026-12-17", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-17", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 8화(임원 퇴직금 2단계 한도: 법인세법·소득세법 기준), 임원전용상담센터 상담 안내"
     },
     {
@@ -2068,7 +2091,7 @@
       url:"https://www.instagram.com/namuh_official/p/DhALZecgmqb/",
       title:"나무증권 금현물 계좌 1g부터 금 투자",
       thumb:"images/dec18_ig_namuh_gold.jpg",
-      date:"2026-12-16", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-16", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"@namuh_official · 순도 99.99% 금을 1g 단위로 거래, 양도·배당·이자소득세 면제, MTS·HTS로 간편 거래"
     },
     {
@@ -2076,7 +2099,7 @@
       url:"https://www.youtube.com/watch?v=pGGN3ZsNYXM",
       title:"장기투자의 결말은? 두 친구 EP.3 댓글 이벤트",
       thumb:"images/dec18_yt_mirae_twofriends3.jpg",
-      date:"2026-12-16", topic:"단순참여형", status:"실측",
+      date:"2026-12-16", topic:"단순참여형", category:"기타", status:"실측",
       note:"미래에셋 스마트머니 · AI 애니메이션 [두 친구] 3화, '내가 생각하는 이상적인 노후의 모습은?' 댓글 작성 시 80명 버거킹 몬스터와퍼세트 쿠폰 추첨"
     },
     {
@@ -2084,7 +2107,7 @@
       url:"https://www.youtube.com/watch?v=PftrNUDwBD8",
       title:"키움증권 AI에 연결하기 (더 쉬워진 키움MCP 설치방법)",
       thumb:"images/dec18_yt_kiwoom_mcp.jpg",
-      date:"2026-12-17", topic:"기타", status:"실측",
+      date:"2026-12-17", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · AI 서비스와 키움증권을 연결하는 키움MCP 설치 방법 안내(신기능)"
     },
     {
@@ -2092,7 +2115,7 @@
       url:"https://www.youtube.com/watch?v=OkC34ahe8W0",
       title:"12월 셋째 주 영웅문S# 업데이트 소식!",
       thumb:"images/dec18_yt_kiwoom_update.jpg",
-      date:"2026-12-18", topic:"기타", status:"실측",
+      date:"2026-12-18", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"채널K by 키움증권 · 영웅문S# MTS 앱 주간 업데이트 소식 안내"
     },
     {
@@ -2100,7 +2123,7 @@
       url:"https://www.youtube.com/watch?v=nQZuGDS9eD0",
       title:"나의 퍼스트 발행어음. 한국투자로 오시게",
       thumb:"images/dec18_yt_kis_firstnote.jpg",
-      date:"2026-12-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-18", topic:"상품가입유도형", category:"기타", status:"실측",
       note:"한국투자증권 · 발행어음 브랜드 '퍼스트 발행어음' 홍보 영상"
     },
     {
@@ -2108,7 +2131,7 @@
       url:"https://www.youtube.com/watch?v=rnsIXxwt_gM",
       title:"아버지를 일으킨 것은? (마지막 잎새 · mPOP 연금 EVENT)",
       thumb:"images/dec18_yt_samsung_leaf.jpg",
-      date:"2026-12-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-18", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"삼성증권 · 마지막 잎새 패러디로 mPOP 연금·연금력 강조, #EVENT 연계"
     },
     {
@@ -2116,7 +2139,7 @@
       url:"https://www.instagram.com/bankiszone/reel/DhEVjswP9Jy/",
       title:"리더의 절세전집 9화 백 투 더 연금 퓨처",
       thumb:"images/dec21_ig_kis_backtothefuture.jpg",
-      date:"2026-12-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-18", topic:"상품가입유도형", category:"연금", status:"실측",
       note:"@bankiszone · 절세 AI 영상 시리즈 9화(퇴직금 중간정산 시 세액정산특례로 합산 재정산, 근속연수공제 확대), 연금관리센터 상담 안내"
     },
     {
@@ -2124,7 +2147,7 @@
       url:"https://www.instagram.com/shinhansec_official/p/DhFOUAbH7l_/",
       title:"대화 한마디로 종목 찾는 Premier AI Finder 출시",
       thumb:"images/dec21_ig_shinhan_aifinder.jpg",
-      date:"2026-12-18", topic:"기타", status:"실측",
+      date:"2026-12-18", topic:"기타", category:"플랫폼 홍보", status:"실측",
       note:"@shinhansec_official · 금융지표·재무제표를 몰라도 대화로 원하는 종목을 찾아주는 AI 종목 탐색 신기능 Premier AI Finder 소개"
     },
     {
@@ -2132,12 +2155,120 @@
       url:"https://www.instagram.com/namuh_official/p/DhFYdODH10Y/",
       title:"선녀급 혜택 국내주식 수수료 0원 마감 임박",
       thumb:"images/dec21_ig_namuh_fee0.jpg",
-      date:"2026-12-18", topic:"상품가입유도형", status:"실측",
+      date:"2026-12-18", topic:"상품가입유도형", category:"계좌개설", status:"실측",
       note:"@namuh_official · 나무증권 계좌 개설 시 국내주식 수수료 0원 혜택, 이벤트 마감 임박 안내(~12.31)"
+    },
+    {
+      brand:"삼성증권", channel:"인스타그램/영상",
+      url:"https://www.instagram.com/samsung.securities/reel/DhMTSReSUkG/",
+      title:"김해준에게 선물하는 꿀팁, 중개형ISA (잘해준SHOW)",
+      thumb:"images/dec22_ig_samsung_isa_show.jpg",
+      date:"2026-12-21", topic:"상품가입유도형", category:"ISA", status:"실측",
+      note:"@samsung.securities · [연말정산 잘해준 SHOW] 숏폼, 김해준·루미나 윤아 출연, 절세·자산관리용 삼성증권 중개형ISA 시작 권유"
+    },
+    {
+      brand:"삼성증권", channel:"인스타그램/영상",
+      url:"https://www.instagram.com/samsung.securities/reel/DhMSzUOyI_i/",
+      title:"mPOP 연금ETF모으기·퇴직 로보일임 (잘해준SHOW)",
+      thumb:"images/dec22_ig_samsung_pension_mpop.jpg",
+      date:"2026-12-21", topic:"상품가입유도형", category:"연금", status:"실측",
+      note:"@samsung.securities · [연말정산 잘해준 SHOW] 숏폼, 연금저축계좌 운용법으로 mPOP 연금ETF모으기·퇴직 로보일임 안내"
+    },
+    {
+      brand:"한국투자증권", channel:"인스타그램/영상",
+      url:"https://www.instagram.com/bankiszone/reel/DhMFRHbhDwZ/",
+      title:"리더의 절세전집 10화 노인과 퇴직금",
+      thumb:"images/dec22_ig_kis_retire10.jpg",
+      date:"2026-12-21", topic:"상품가입유도형", category:"연금", status:"실측",
+      note:"@bankiszone · 절세 AI 영상 시리즈 10화(근속연수·퇴직금 규모에 따른 퇴직소득세율, 근속연수공제), 임원전용상담센터 상담 안내"
+    },
+    {
+      brand:"미래에셋증권", channel:"DA",
+      url:"https://www.facebook.com/ads/library/?id=2937341363302026",
+      title:"미래에셋증권 연금 절세·AI 자산배분 영상 DA",
+      thumb:"images/dec22_da_mirae_pension_video.jpg",
+      date:"2026-11-30", topic:"상품가입유도형", category:"연금", status:"실측", added:"2026-12-22", weeks:"2026-11-25,2026-12-02,2026-12-09,2026-12-16",
+      note:"Meta 광고 라이브러리 · '절세도 투자도 미래에셋증권 연금으로' 영상, 최대 148.5만원 세액공제 + AI 자산배분(연금저축·IRP)"
+    },
+    {
+      brand:"신한투자증권", channel:"DA",
+      url:"https://www.facebook.com/ads/library/?id=4681004852118879",
+      title:"신한투자증권 IRP 신규 3만원 상품권 DA",
+      thumb:"images/dec22_da_shinhan_irp3man.jpg",
+      date:"2026-12-03", topic:"상품가입유도형", category:"연금", status:"실측", added:"2026-12-22", weeks:"2026-12-09,2026-12-16",
+      note:"Meta 광고 라이브러리 · IRP 신규 개설 고객 상품권 3만원 지급(조건 충족 시, ~12/31)"
+    },
+    {
+      brand:"NH투자증권", channel:"DA",
+      url:"https://www.facebook.com/ads/library/?id=2216574885900838",
+      title:"나무증권 특판 발행어음 연 5.1% DA",
+      thumb:"images/dec22_da_nh_bill51.jpg",
+      date:"2026-12-07", topic:"상품가입유도형", category:"기타", status:"실측", added:"2026-12-22", weeks:"2026-12-02,2026-12-09,2026-12-16",
+      note:"Meta 광고 라이브러리 · 신규고객 특판 발행어음 181일 4.8%, 365일 5.1%(세전), 1인 최대 1억원(~12/30 선착순)"
     }
   ];
 
-  var state = { brand:"", channel:"", status:"", period:"", selected:new Set() };
+  var state = { brand:"", channel:"", status:"", period:"", category:"" };
+  var EXCLUDE_KEY = "excluded_urls";
+  var excluded = new Set();
+  try { excluded = new Set(JSON.parse(localStorage.getItem(EXCLUDE_KEY) || "[]")); } catch(e){}
+  function saveExcluded(){
+    try { localStorage.setItem(EXCLUDE_KEY, JSON.stringify(Array.from(excluded))); } catch(e){}
+  }
+  // 지난 보고분: 이번 주보다 먼저 아카이브에 있었고, 광고가 계속 게재 중이라 다시 잡힌 것
+  var skipReported = true;
+  var included = new Set();   // 지난 보고분인데 다시 넣기로 한 것 ("주차|url")
+  try { skipReported = localStorage.getItem("skip_reported") !== "0"; included = new Set(JSON.parse(localStorage.getItem("included_reported") || "[]")); } catch(e){}
+  function saveIncluded(){
+    try { localStorage.setItem("included_reported", JSON.stringify(Array.from(included))); localStorage.setItem("skip_reported", skipReported ? "1" : "0"); } catch(e){}
+  }
+  function reportedBefore(i){
+    if(!isCarried(i)) return false;
+    var w = weekCycleOf(i.added || i.date);
+    return !!w && w.start.getTime() < CYCLE_START[state.period];
+  }
+  function autoOut(i){ return skipReported && reportedBefore(i) && !included.has(state.period+"|"+i.url); }
+  function isOut(i){ return excluded.has(i.url) || autoOut(i); }
+  function matchesFilters(i){
+    return (!state.brand || i.brand===state.brand)
+      && (!state.channel || i.channel===state.channel)
+      && (!state.status || i.status===state.status)
+      && (!state.period || i._cycles.indexOf(state.period)!==-1)
+      && (!state.category || categoryOf(i)===state.category);
+  }
+  // 공유 자료에 담기는 콘텐츠 = 화면에 보이는 것 중 제외하지 않은 것
+  function sharedItems(){
+    return ITEMS.filter(function(i){ return matchesFilters(i) && !isOut(i); });
+  }
+  // 기간을 골랐다면 콘텐츠가 0건이어도 "특이 활동 없음" 보고서를 만들 수 있다
+  function canShare(){ var list = sharedItems(); return list.length > 0 || (!!state.period && reportSections(list).length > 0); }
+  function confirmLarge(n){
+    return n <= 120 || confirm(n+"건이 담겨요. 게시 기간을 고르면 한 주치만 담을 수 있어요. 그래도 만들까요?");
+  }
+  var CATEGORY_ORDER = ["플랫폼 홍보","계좌개설","연금","ISA","기타"];
+  var BRAND_ORDER = ["미래에셋증권","삼성증권","키움증권","한국투자증권","토스증권","NH투자증권","신한투자증권"];
+  var NO_ACTIVITY = "특이 활동 없음";
+  function isCarried(item){ return !!state.period && item._cycle!==state.period && item._cycles.indexOf(state.period)!==-1; }
+  function runningLabel(item){ return item.channel==="DA" ? "게재 중" : "광고 게재 중"; }
+  function categoryOf(item){ return item.category || "기타"; }
+  function byBrandThenDate(a,b){
+    return (BRAND_ORDER.indexOf(a.brand)-BRAND_ORDER.indexOf(b.brand)) || String(b.date).localeCompare(String(a.date));
+  }
+  // "특이 활동 없음"은 선택·채널 필터와 무관하게, 해당 기간(과 고른 경쟁사)에 수집된 항목이 없을 때만 쓴다
+  function hasActivity(cat, cycles){
+    return ITEMS.some(function(i){
+      return categoryOf(i)===cat && !isOut(i) && (!cycles.length || i._cycles.some(function(c){ return cycles.indexOf(c)!==-1; })) && (!state.brand || i.brand===state.brand);
+    });
+  }
+  // 보고서·메시지용: 요청 순서대로 [{cat, items}] (items가 비면 특이 활동 없음, 고르지 않았을 뿐인 카테고리는 뺀다)
+  function reportSections(chosen){
+    var cycles = state.period ? [state.period] : uniq(chosen.map(function(i){ return i._cycle; }));
+    return CATEGORY_ORDER.filter(function(c){ return !state.category || c===state.category; }).map(function(cat){
+      var items = chosen.filter(function(i){ return categoryOf(i)===cat; }).sort(byBrandThenDate);
+      if(items.length) return { cat:cat, items:items };
+      return hasActivity(cat, cycles) ? null : { cat:cat, items:[] };
+    }).filter(Boolean);
+  }
 
   // ---- 주차(수요일~화요일) 계산: 게시일 문자열에서 날짜를 추출해 그 주의 수~화 구간을 구한다 ----
   function pad2(n){ return (n<10?"0":"")+n; }
@@ -2158,10 +2289,20 @@
   }
   var CURRENT_CYCLE = weekCycleOf(new Date().toISOString().slice(0,10));
 
+  var CYCLE_START = {};
   ITEMS.forEach(function(item){
     var c = weekCycleOf(item.date);
     item._cycle = c ? c.label : "확인필요";
     item._cycleStart = c ? c.start.getTime() : -1;
+    if(c) CYCLE_START[c.label] = item._cycleStart;
+    item._cycles = [item._cycle];
+    // weeks: 광고가 게재된 주(수요일 날짜 목록)
+    String(item.weeks || "").split(",").forEach(function(d){
+      var w = d ? weekCycleOf(d) : null;
+      if(!w) return;
+      CYCLE_START[w.label] = w.start.getTime();
+      if(item._cycles.indexOf(w.label)===-1) item._cycles.push(w.label);
+    });
   });
 
   function uniq(arr){ return Array.from(new Set(arr)); }
@@ -2196,28 +2337,24 @@
   var brandSel = document.getElementById("f-brand");
   var channelSel = document.getElementById("f-channel");
   var statusSel = document.getElementById("f-status");
+  var categorySel = document.getElementById("f-category");
+  fillSelect(categorySel, CATEGORY_ORDER);
   var periodSel = document.getElementById("f-period");
   fillSelect(brandSel, uniq(ITEMS.map(function(i){return i.brand;})));
   fillSelect(channelSel, uniq(ITEMS.map(function(i){return i.channel;})), channelShort);
   fillSelect(statusSel, uniq(ITEMS.map(function(i){return i.status;})), statusLabel);
 
-  var cyclesByRecency = uniq(ITEMS.map(function(i){return i._cycle;}))
-    .filter(function(c){ return c !== "확인필요"; })
-    .sort(function(a,b){
-      var ai = ITEMS.filter(function(i){return i._cycle===a;})[0]._cycleStart;
-      var bi = ITEMS.filter(function(i){return i._cycle===b;})[0]._cycleStart;
-      return bi - ai;
-    });
+  var cyclesByRecency = Object.keys(CYCLE_START).sort(function(a,b){ return CYCLE_START[b]-CYCLE_START[a]; });
   fillSelect(periodSel, cyclesByRecency, function(c){ return c===CURRENT_CYCLE.label ? c+" (이번 주)" : c; });
   if(uniq(ITEMS.map(function(i){return i._cycle;})).indexOf("확인필요")!==-1){
     var etcOpt = document.createElement("option");
     etcOpt.value = "확인필요"; etcOpt.textContent = "게시일 확인 필요";
     periodSel.appendChild(etcOpt);
   }
-  if(cyclesByRecency.indexOf(CURRENT_CYCLE.label) !== -1){
-    periodSel.value = CURRENT_CYCLE.label;
-    state.period = CURRENT_CYCLE.label;
-  }
+  // 이번 주 콘텐츠가 아직 없으면 가장 최근 주를 기본으로 (기본 공유 범위가 '전체'가 되지 않게)
+  var defaultCycle = cyclesByRecency.indexOf(CURRENT_CYCLE.label)!==-1 ? CURRENT_CYCLE.label : (cyclesByRecency[0] || "");
+  periodSel.value = defaultCycle;
+  state.period = defaultCycle;
 
   function thumbKey(item){ return "thumb_ovr::"+item.brand+"|"+item.title; }
   function getThumb(item){
@@ -2282,18 +2419,14 @@
   function render(){
     var grid = document.getElementById("grid");
     grid.innerHTML = "";
-    var filtered = ITEMS.filter(function(i){
-      return (!state.brand || i.brand===state.brand)
-        && (!state.channel || i.channel===state.channel)
-        && (!state.status || i.status===state.status)
-        && (!state.period || i._cycle===state.period);
-    });
+    var filtered = ITEMS.filter(matchesFilters);
     document.getElementById("result-count").textContent = filtered.length + "건 표시 중";
 
-    filtered.forEach(function(item, idx){
+    function appendCard(item){
       var id = item.brand+"|"+item.title;
       var card = document.createElement("div");
-      card.className = "card";
+      var out = isOut(item);
+      card.className = out ? "card excluded" : "card";
       var currentThumb = getThumb(item);
       var thumbInner = currentThumb
         ? '<img src="'+currentThumb+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;background:#000;">'
@@ -2304,24 +2437,64 @@
       card.innerHTML =
         '<div class="thumb"><span class="ch-badge">'+channelShort(item.channel)+'</span>'+newBadge+
           thumbInner+
-          '<div class="chk-wrap"><input type="checkbox" class="chk" data-id="'+id.replace(/"/g,'&quot;')+'" '+(state.selected.has(id)?"checked":"")+'></div>'+
           '<button type="button" class="edit-thumb-btn" data-edit-id="'+id.replace(/"/g,'&quot;')+'">이미지 편집</button>'+
         '</div>'+
         '<div class="body">'+
           '<div class="brand">'+item.brand+'</div>'+
           '<div class="title">'+item.title+'</div>'+
-          '<div class="meta"><span class="mono">'+item.date+'</span></div>'+
-          '<div class="tags"><span class="tag" title="'+topicTitle+'">'+item.topic+'</span>'+(item.status!=="실측" ? '<span class="tag status-'+item.status+'" title="'+statusTitle+'">'+statusLabel(item.status)+'</span>' : '')+'</div>'+
-          '<a class="link" href="'+item.url+'" target="_blank" rel="noopener">원문 보기 ↗</a>'+
+          '<div class="meta"><span class="mono">'+item.date+(isCarried(item)?' 최초 게시':'')+'</span></div>'+
+          '<div class="tags">'+(out ? '<span class="tag tag-ex">'+(excluded.has(item.url) ? '제외됨' : '지난 보고 · 제외')+'</span>' : '')+(isCarried(item) ? '<span class="tag tag-run">'+runningLabel(item)+'</span>' : '')+'<span class="tag tag-cat">'+categoryOf(item)+'</span><span class="tag" title="'+topicTitle+'">'+item.topic+'</span>'+(item.status!=="실측" ? '<span class="tag status-'+item.status+'" title="'+statusTitle+'">'+statusLabel(item.status)+'</span>' : '')+'</div>'+
+          '<div class="card-foot">'+
+            '<a class="link" href="'+item.url+'" target="_blank" rel="noopener">원문 보기 ↗</a>'+
+            '<button type="button" class="ex-btn" data-url="'+item.url.replace(/"/g,'&quot;')+'">'+(out?"다시 포함":"제외")+'</button>'+
+          '</div>'+
         '</div>';
       grid.appendChild(card);
-    });
+    }
 
-    grid.querySelectorAll(".chk").forEach(function(chk){
-      chk.addEventListener("change", function(){
-        var id = chk.getAttribute("data-id");
-        if(chk.checked){ state.selected.add(id); } else { state.selected.delete(id); }
-        updateBottombar();
+    var cycles = state.period ? [state.period] : [];
+    CATEGORY_ORDER.forEach(function(cat){
+      if(state.category && cat!==state.category) return;
+      var list = filtered.filter(function(i){ return categoryOf(i)===cat; }).sort(function(a,b){ return (isOut(a)-isOut(b)) || byBrandThenDate(a,b); });
+      var head = document.createElement("h2");
+      head.className = "cat-head";
+      var outCount = list.filter(function(i){ return isOut(i); }).length;
+      head.innerHTML = cat+'<span>'+(list.length-outCount)+'건'+(outCount?' (제외 '+outCount+')':'')+'</span>';
+      grid.appendChild(head);
+      if(!list.length){
+        var empty = document.createElement("div");
+        empty.className = "cat-empty";
+        empty.textContent = hasActivity(cat, cycles) ? "선택한 조건에 맞는 콘텐츠가 없어요" : NO_ACTIVITY;
+        grid.appendChild(empty);
+        return;
+      }
+      if(outCount===list.length && !hasActivity(cat, cycles)){
+        var note = document.createElement("div");
+        note.className = "cat-note";
+        note.textContent = '모두 제외해서 공유 자료에는 "'+NO_ACTIVITY+'"으로 나가요.';
+        grid.appendChild(note);
+      }
+      list.forEach(appendCard);
+    });
+    updateBottombar();
+
+    grid.querySelectorAll(".ex-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var url = btn.getAttribute("data-url");
+        var item = ITEMS.filter(function(x){ return x.url===url; })[0];
+        var key = state.period+"|"+url;
+        if(isOut(item)){
+          excluded.delete(url);
+          if(reportedBefore(item)) included.add(key);
+        } else {
+          included.delete(key);
+          if(!autoOut(item)) excluded.add(url);
+        }
+        saveExcluded();
+        saveIncluded();
+        var y = window.scrollY;
+        render();
+        window.scrollTo(0, y);
       });
     });
 
@@ -2335,19 +2508,30 @@
   }
 
   function updateBottombar(){
-    document.getElementById("sel-count").textContent = state.selected.size;
-    document.getElementById("pdf-btn").disabled = state.selected.size === 0;
-    document.getElementById("jpg-btn").disabled = state.selected.size === 0;
-    document.getElementById("slack-btn").disabled = state.selected.size === 0;
+    var visible = ITEMS.filter(matchesFilters);
+    var shared = sharedItems();
+    document.getElementById("sel-count").textContent = shared.length;
+    document.getElementById("ex-count").textContent = visible.length - shared.length;
+    document.getElementById("clear-btn").disabled = excluded.size === 0 && included.size === 0;
+    ["pdf-btn","jpg-btn","slack-btn"].forEach(function(id){
+      document.getElementById(id).disabled = !canShare();
+    });
   }
 
+  var skipBox = document.getElementById("f-skip-reported");
+  skipBox.checked = skipReported;
+  skipBox.addEventListener("change", function(){ skipReported = skipBox.checked; saveIncluded(); render(); });
   brandSel.addEventListener("change", function(){ state.brand=brandSel.value; render(); });
   channelSel.addEventListener("change", function(){ state.channel=channelSel.value; render(); });
   statusSel.addEventListener("change", function(){ state.status=statusSel.value; render(); });
   periodSel.addEventListener("change", function(){ state.period=periodSel.value; render(); });
+  categorySel.addEventListener("change", function(){ state.category=categorySel.value; render(); });
 
   document.getElementById("clear-btn").addEventListener("click", function(){
-    state.selected.clear();
+    excluded.clear();
+    included.clear();
+    saveExcluded();
+    saveIncluded();
     render();
     updateBottombar();
   });
@@ -2371,15 +2555,19 @@
   function buildSlackMessage(items){
     var today = new Date();
     var header = "3. 경쟁사 모니터링입니다. (" + slackDate(today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate())) + ")";
-    var blocks = items.map(function(it){
-      return "["+it.brand+"/"+channelSimpleForSlack(it.channel)+"] ["+it.title+"] \n- "+cleanNoteForSlack(it.note)+" "+it.url+" ("+slackDate(it.date)+")";
+    var sections = reportSections(items).map(function(sec){
+      var head = "■ " + sec.cat;
+      if(!sec.items.length) return head + "\n- " + NO_ACTIVITY;
+      return head + "\n" + sec.items.map(function(it){
+        return "["+it.brand+"/"+channelSimpleForSlack(it.channel)+"] ["+it.title+"] \n- "+cleanNoteForSlack(it.note)+" "+it.url+" ("+slackDate(it.date)+(isCarried(it) ? "~ "+runningLabel(it) : "")+")";
+      }).join("\n\n");
     });
-    return header + "\n" + blocks.join("\n\n");
+    return header + "\n\n" + sections.join("\n\n");
   }
 
   document.getElementById("slack-btn").addEventListener("click", function(){
-    var chosen = ITEMS.filter(function(i){ return state.selected.has(i.brand+"|"+i.title); });
-    if(!chosen.length) return;
+    var chosen = sharedItems();
+    if(!canShare()) return;
     document.getElementById("slack-text").value = buildSlackMessage(chosen);
     document.getElementById("slack-modal").style.display = "flex";
   });
@@ -2405,7 +2593,8 @@
     }
   });
 
-  var colWidth = 380, labelWidth = 120;
+  var CARD_W = 300, CARD_GAP = 16, PAGE_PAD = 24;
+  var IMG_H = 220;
   var BRAND_COLOR = {
     "미래에셋증권":"#F26A21",
     "삼성증권":"#1428A0",
@@ -2425,23 +2614,46 @@
   function ymd(d){ return String(d.getFullYear()).slice(2)+pad2(d.getMonth()+1)+pad2(d.getDate()); }
 
   var thumbFitCache = {};
-  function fitImageToDataURL(url, w, h){
-    var key = url+"|"+w+"x"+h;
-    if(thumbFitCache[key]) return Promise.resolve(thumbFitCache[key]);
+  // 대칭인 검은 여백(한 방향)만 잘라낸다. 반환: [x, y, w, h]
+  function letterboxBounds(img){
+    var w = img.naturalWidth, h = img.naturalHeight;
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    var d;
+    try { d = ctx.getImageData(0,0,w,h).data; } catch(e){ return [0,0,w,h]; }
+    function dark(x, y){ var k = (y*w+x)*4; return d[k]<=24 && d[k+1]<=24 && d[k+2]<=24; }
+    function rowDark(y){ for(var x=0;x<w;x++){ if(!dark(x,y)) return false; } return true; }
+    function colDark(x){ for(var y=0;y<h;y++){ if(!dark(x,y)) return false; } return true; }
+    var t=0, b=0, l=0, r=0;
+    while(t<h/2 && rowDark(t)) t++;
+    while(b<h/2 && rowDark(h-1-b)) b++;
+    while(l<w/2 && colDark(l)) l++;
+    while(r<w/2 && colDark(w-1-r)) r++;
+    var tb = Math.min(t,b), lr = Math.min(l,r);
+    if(tb>=lr && tb<h/2) return [0, tb, w, h-2*tb];
+    if(lr<w/2) return [lr, 0, w-2*lr, h];
+    return [0,0,w,h];
+  }
+  function fitCardImage(url){
+    if(thumbFitCache[url]) return Promise.resolve(thumbFitCache[url]);
     return new Promise(function(resolve){
       var img = new Image();
       img.onload = function(){
+        var W = (CARD_W-2)*2, H = IMG_H*2, pad = 16;
         var canvas = document.createElement("canvas");
-        canvas.width = w; canvas.height = h;
+        canvas.width = W; canvas.height = H;
         var ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#000"; ctx.fillRect(0,0,w,h);
-        var scale = Math.min(w/img.naturalWidth, h/img.naturalHeight);
-        var nw = img.naturalWidth*scale, nh = img.naturalHeight*scale;
-        ctx.drawImage(img, (w-nw)/2, (h-nh)/2, nw, nh);
+        ctx.fillStyle = "#f3f4f6"; ctx.fillRect(0,0,W,H);
+        var b = letterboxBounds(img);
+        var scale = Math.min((W-2*pad)/b[2], (H-2*pad)/b[3]);
+        var nw = b[2]*scale, nh = b[3]*scale;
+        ctx.drawImage(img, b[0], b[1], b[2], b[3], (W-nw)/2, (H-nh)/2, nw, nh);
         var data;
-        try { data = canvas.toDataURL("image/jpeg", 0.9); }
+        try { data = canvas.toDataURL("image/jpeg", 0.92); }
         catch(e){ data = null; }
-        thumbFitCache[key] = data;
+        thumbFitCache[url] = data;
         resolve(data);
       };
       img.onerror = function(){ resolve(null); };
@@ -2449,71 +2661,74 @@
     });
   }
 
-  var PAGE_COLS = 2, PAGE_ROWS = 4; // 한 페이지에 최대 2개씩 4줄(8개)을 쌓아, 세로형(모바일)에 어울리는 폭을 유지하면서 페이지를 채운다
+  var PAGE_COLS = 3;
 
-  function buildBlockTableHTML(items, thumbMap, isLast){
-    var groups = [];
-    items.forEach(function(it){
-      var last = groups[groups.length-1];
-      if(last && last.brand===it.brand){ last.items.push(it); } else { groups.push({brand:it.brand, items:[it]}); }
-    });
-    var td = 'style="padding:6px 14px;"';
-    var html = '<table style="border-collapse:collapse;width:'+(items.length*colWidth+labelWidth)+'px;table-layout:fixed;">';
-    html += '<colgroup><col style="width:'+labelWidth+'px;">'+items.map(function(){return '<col style="width:'+colWidth+'px;">';}).join('')+'</colgroup>';
-
-    function labelCell(label){ return '<td style="padding:6px 14px;font-size:10px;font-weight:700;color:#9a9a9a;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle;">'+label+'</td>'; }
-
-    html += '<tr>'+labelCell('경쟁사명');
-    groups.forEach(function(g){
-      var color = BRAND_COLOR[g.brand] || '#333';
-      html += '<td colspan="'+g.items.length+'" style="padding:8px 14px 10px;border-bottom:2px solid '+color+';color:'+color+';font-weight:800;font-size:15px;">'+g.brand+'</td>';
-    });
-    html += '</tr>';
-
-    html += '<tr>'+labelCell('이미지');
-    items.forEach(function(it){
-      var fitted = thumbMap[it.brand+"|"+it.title];
-      var img = fitted
-        ? '<img src="'+fitted+'" style="display:block;width:100%;height:220px;border-radius:4px;">'
-        : '<div style="width:100%;height:220px;display:flex;align-items:center;justify-content:center;color:#999;background:#f7f7f7;border-radius:4px;">썸네일 없음</div>';
-      html += '<td '+td+'><div style="padding-top:10px;">'+img+'</div></td>';
-    });
-    html += '</tr>';
-
-    html += '<tr>'+labelCell('타이틀');
-    items.forEach(function(it){
-      html += '<td '+td+' style="padding:8px 14px;text-align:left;font-size:13.5px;font-weight:700;line-height:1.45;word-break:keep-all;color:#161616;">'+it.title+'</td>';
-    });
-    html += '</tr>';
-
-    html += '<tr>'+labelCell('URL');
-    items.forEach(function(it){
+  // withUrl: PDF에서만 URL 줄을 넣는다(링크는 PDF 만들 때 덧입힌다)
+  function buildCardHTML(it, thumbMap, withUrl){
+    var fitted = thumbMap[it.brand+"|"+it.title];
+    var img = fitted
+      ? '<img src="'+fitted+'" style="display:block;width:'+(CARD_W-2)+'px;height:'+IMG_H+'px;">'
+      : '<div style="height:'+IMG_H+'px;line-height:'+IMG_H+'px;text-align:center;color:#999;background:#f3f4f6;">썸네일 없음</div>';
+    var urlRow = "";
+    if(withUrl){
       var linkText = it.channel==="DA" ? "이벤트 페이지" : it.url;
-      html += '<td style="padding:4px 14px;text-align:left;font-size:11px;word-break:break-all;"><a href="'+it.url+'" style="color:#6b6b6b;text-decoration:none;border-bottom:1px solid #d8d8d8;">'+linkText+'</a></td>';
-    });
-    html += '</tr>';
-
-    html += '<tr>'+labelCell('채널/유형');
-    items.forEach(function(it){
-      html += '<td style="padding:4px 14px 14px;text-align:left;font-size:11.5px;color:#6b6b6b;'+(isLast?'':'border-bottom:1px dotted #ddd;padding-bottom:16px;')+'">'+(CHANNEL_LABEL[it.channel]||it.channel)+'</td>';
-    });
-    html += '</tr>';
-
-    html += '</table>';
-    return html;
+      urlRow = '<div style="margin-top:8px;font-size:11px;line-height:1.5;word-break:break-all;"><a data-link="1" href="'+it.url.replace(/"/g,'&quot;')+'" style="color:#1a4fb4;text-decoration:underline;">'+linkText+'</a></div>';
+    }
+    var kind = (CHANNEL_LABEL[it.channel]||it.channel)+(isCarried(it) ? ' · '+runningLabel(it)+' ('+it.date.slice(5).replace('-','/')+' 최초 게시)' : '');
+    return '<div style="box-sizing:border-box;width:'+CARD_W+'px;border:1px solid #dde0e4;border-radius:10px;overflow:hidden;background:#fff;">'+
+        img+
+        '<div style="padding:10px 14px 12px;">'+
+          '<div style="font-size:13px;font-weight:800;color:'+(BRAND_COLOR[it.brand]||'#333')+';">'+it.brand+'</div>'+
+          '<div style="margin-top:4px;font-size:15px;font-weight:700;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;color:#161616;">'+it.title+'</div>'+
+          urlRow+
+          '<div style="margin-top:6px;font-size:11.5px;line-height:1.5;color:#6b6b6b;">'+kind+'</div>'+
+        '</div>'+
+      '</div>';
   }
 
-  function buildReportPageHTML(headerTitle, items, thumbMap){
-    var pageWidthPx = PAGE_COLS*colWidth + labelWidth + 40;
-    var html = '<div style="font-family:\'Noto Sans KR\',sans-serif;width:'+pageWidthPx+'px;padding:28px 24px;background:#fff;color:#111;">';
+  function categoryHeadingHTML(cat, continued){
+    return '<div style="font-size:15px;font-weight:800;margin:14px 0 2px;padding:7px 12px;background:#f2f2f2;border-left:4px solid #111;">'+cat+(continued?' <span style="font-weight:500;color:#888;font-size:11px;">(계속)</span>':'')+'</div>';
+  }
+
+  function buildReportBlocks(chosen, thumbMap, withUrl){
+    var blocks = [];
+    reportSections(chosen).forEach(function(sec){
+      if(!sec.items.length){
+        blocks.push({ cat:sec.cat, first:true, html:'<div style="padding:10px 16px 4px;font-size:13px;color:#777;">'+NO_ACTIVITY+'</div>' });
+        return;
+      }
+      for(var i=0;i<sec.items.length;i+=PAGE_COLS){
+        var cards = sec.items.slice(i,i+PAGE_COLS).map(function(it){ return buildCardHTML(it, thumbMap, withUrl); }).join("");
+        blocks.push({ cat:sec.cat, first:i===0, html:'<div style="display:flex;gap:'+CARD_GAP+'px;margin-top:12px;">'+cards+'</div>' });
+      }
+    });
+    return blocks;
+  }
+
+  function reportWidth(){ return PAGE_COLS*CARD_W + (PAGE_COLS-1)*CARD_GAP + 2*PAGE_PAD; }
+  function buildReportPageHTML(headerTitle, blocks){
+    var html = '<div style="box-sizing:border-box;font-family:\'Noto Sans KR\',sans-serif;width:'+reportWidth()+'px;padding:28px '+PAGE_PAD+'px;background:#fff;color:#111;">';
     html += '<div style="font-size:17px;font-weight:800;letter-spacing:-.01em;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid #111;">'+headerTitle+'</div>';
-    var rowBlocks = [];
-    for(var i=0;i<items.length;i+=PAGE_COLS){ rowBlocks.push(items.slice(i, i+PAGE_COLS)); }
-    rowBlocks.forEach(function(rowItems, idx){
-      html += buildBlockTableHTML(rowItems, thumbMap, idx===rowBlocks.length-1);
+    blocks.forEach(function(b, idx){
+      if(b.first || idx===0) html += categoryHeadingHTML(b.cat, !b.first);
+      html += b.html;
     });
     html += '</div>';
     return html;
+  }
+
+  // 실제 높이를 재면서 A4 한 장에 들어가는 만큼씩 나눈다
+  function paginateBlocks(container, headerTitle, blocks, maxHeight){
+    var pages = [], cur = [];
+    blocks.forEach(function(b){
+      cur.push(b);
+      container.innerHTML = buildReportPageHTML(headerTitle, cur);
+      if(cur.length>1 && container.firstChild.offsetHeight > maxHeight){
+        cur.pop(); pages.push(cur); cur = [b];
+      }
+    });
+    if(cur.length) pages.push(cur);
+    return pages;
   }
 
   async function prepareReport(chosen){
@@ -2525,23 +2740,26 @@
       var maxD = new Date(Math.max.apply(null, dates));
       periodStr = ymd(minD)+"~"+ymd(maxD);
     }
-    var headerTitle = reportCode + " (모니터링 기간 | " + (periodStr || "선택 콘텐츠") + ")";
+    if(state.period && CYCLE_START[state.period]){
+      var from = new Date(CYCLE_START[state.period]), to = new Date(CYCLE_START[state.period]);
+      to.setDate(from.getDate()+6);
+      periodStr = ymd(from)+"~"+ymd(to);
+    }
+    var headerTitle = reportCode + " (모니터링 기간 | " + (periodStr || "전체") + ")";
     var thumbMap = {};
     await Promise.all(chosen.map(async function(it){
       var src = getThumb(it);
       if(!src) return;
-      var data = src.indexOf("data:") === 0 ? src : await fitImageToDataURL(src, 720, 440);
+      var data = await fitCardImage(src);
       if(data) thumbMap[it.brand+"|"+it.title] = data;
     }));
-    var pageSize = PAGE_COLS*PAGE_ROWS;
-    var pages = [];
-    for(var i=0;i<chosen.length;i+=pageSize){ pages.push(chosen.slice(i,i+pageSize)); }
-    return { headerTitle:headerTitle, thumbMap:thumbMap, pages:pages };
+    return { headerTitle:headerTitle, thumbMap:thumbMap };
   }
 
   document.getElementById("jpg-btn").addEventListener("click", async function(){
-    var chosen = ITEMS.filter(function(i){ return state.selected.has(i.brand+"|"+i.title); });
-    if(!chosen.length) return;
+    var chosen = sharedItems();
+    if(!canShare()) return;
+    if(!confirmLarge(chosen.length)) return;
     if(!window.html2canvas){ alert("이미지 라이브러리를 불러오지 못했습니다. 잠시 후 다시 시도해주세요."); return; }
 
     var jpgBtn = document.getElementById("jpg-btn");
@@ -2558,7 +2776,7 @@
       container.style.top = "0";
       document.body.appendChild(container);
 
-      container.innerHTML = buildReportPageHTML(prep.headerTitle, chosen, prep.thumbMap);
+      container.innerHTML = buildReportPageHTML(prep.headerTitle, buildReportBlocks(chosen, prep.thumbMap, false));
       var imgs = container.querySelectorAll("img");
       await Promise.all(Array.from(imgs).map(function(im){
         return im.complete ? Promise.resolve() : new Promise(function(res){ im.onload=res; im.onerror=res; });
@@ -2573,15 +2791,16 @@
       alert("JPG 생성 중 문제가 발생했습니다: " + e.message);
     } finally {
       if(container && container.parentNode) container.parentNode.removeChild(container);
-      jpgBtn.disabled = state.selected.size === 0;
+      jpgBtn.disabled = !canShare();
       jpgBtn.textContent = jpgBtnLabel;
     }
   });
 
   document.getElementById("pdf-btn").addEventListener("click", async function(){
-    var chosen = ITEMS.filter(function(i){ return state.selected.has(i.brand+"|"+i.title); });
-    if(!chosen.length) return;
+    var chosen = sharedItems();
+    if(!canShare()) return;
 
+    if(!confirmLarge(chosen.length)) return;
     var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
     if(!jsPDFCtor || !window.html2canvas){ alert("PDF 라이브러리를 불러오지 못했습니다. 잠시 후 다시 시도해주세요."); return; }
 
@@ -2592,7 +2811,7 @@
 
     try {
       var prep = await prepareReport(chosen);
-      var headerTitle = prep.headerTitle, thumbMap = prep.thumbMap, pages = prep.pages;
+      var headerTitle = prep.headerTitle, thumbMap = prep.thumbMap;
 
       var container = document.createElement("div");
       container.style.position = "fixed";
@@ -2604,11 +2823,12 @@
       var pageW = doc.internal.pageSize.getWidth();
       var pageH = doc.internal.pageSize.getHeight();
       // 페이지마다 항목 수가 달라도 셀 크기가 같아 보이도록, 한 줄 최대 칸수(PAGE_COLS) 기준으로 배율을 고정한다
-      var fullPagePxWidth = (PAGE_COLS*colWidth + labelWidth + 40) * 2;
+      var fullPagePxWidth = reportWidth() * 2;
       var masterRatio = (pageW-40) / fullPagePxWidth;
 
+      var pages = paginateBlocks(container, headerTitle, buildReportBlocks(chosen, thumbMap, true), (pageH-40)/(masterRatio*2));
       for(var p=0; p<pages.length; p++){
-        container.innerHTML = buildReportPageHTML(headerTitle, pages[p], thumbMap);
+        container.innerHTML = buildReportPageHTML(headerTitle, pages[p]);
         var imgs = container.querySelectorAll("img");
         await Promise.all(Array.from(imgs).map(function(im){
           return im.complete ? Promise.resolve() : new Promise(function(res){ im.onload=res; im.onerror=res; });
@@ -2620,6 +2840,13 @@
         var y = 20;
         if(p>0) doc.addPage();
         doc.addImage(imgData, "JPEG", x, y, w, h);
+        // 이미지 위에, 화면의 URL 위치와 같은 자리에 클릭 영역을 덧입힌다
+        var base = container.getBoundingClientRect(), k = masterRatio*2;
+        Array.from(container.querySelectorAll("a[data-link]")).forEach(function(a){
+          Array.from(a.getClientRects()).forEach(function(r){
+            doc.link(x + (r.left-base.left)*k, y + (r.top-base.top)*k, r.width*k, r.height*k, { url:a.href });
+          });
+        });
       }
 
       document.body.removeChild(container);
@@ -2640,7 +2867,7 @@
     } catch(e){
       alert("PDF 생성 중 문제가 발생했습니다: " + e.message);
     } finally {
-      pdfBtn.disabled = state.selected.size === 0;
+      pdfBtn.disabled = !canShare();
       pdfBtn.textContent = pdfBtnLabel;
     }
   });
