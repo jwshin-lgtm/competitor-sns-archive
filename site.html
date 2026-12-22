@@ -2555,10 +2555,15 @@
       var m = String(d||"").match(/\d{4}-(\d{2})-(\d{2})/);
       return m ? Number(m[1])+"/"+Number(m[2]) : d;
     }
-    var sections = reportSections(items).map(function(sec){
+    // 글에서는 DA(메타광고)를 뺀다. JPG·PDF에는 그대로 담긴다.
+    function inText(it){ return it.channel !== "DA"; }
+    // DA만 있는 카테고리는 '특이 활동 없음'이라고 쓰면 사실과 달라 글에서 통째로 뺀다
+    var sections = reportSections(items).filter(function(sec){
+      return !sec.items.length || sec.items.some(inText);
+    }).map(function(sec){
       var head = "■ " + sec.cat;
       if(!sec.items.length) return head + "\n\n" + NO_ACTIVITY;
-      return head + "\n\n" + sec.items.map(function(it){
+      return head + "\n\n" + sec.items.filter(inText).map(function(it){
         var when = shortDate(it.date) + (isCarried(it) ? "~ " + runningLabel(it) : "");
         return it.brand + " | " + channelSimpleForSlack(it.channel) + " " + when + "\n" + it.title + "\n" + it.url;
       }).join("\n\n");
