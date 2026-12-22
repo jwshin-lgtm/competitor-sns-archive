@@ -8,3 +8,6 @@ let bad = 0;
 a.forEach(x => { if (x.thumb && !fs.existsSync(x.thumb)) { console.log('MISSING', x.thumb); bad++; } });
 const u = a.map(x => x.url);
 console.log('count', a.length, 'missingThumbs', bad, 'dupUrls', u.length - new Set(u).size);
+const cats = {};
+a.forEach(x => { const k = x.category || '(없음)'; cats[k] = (cats[k] || 0) + 1; });
+console.log('categories', JSON.stringify(cats));

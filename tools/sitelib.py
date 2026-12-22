@@ -11,6 +11,8 @@ try:
 except Exception:
     pass
 
+# 광고주 보고 순서. 새 항목은 이 중 하나를 반드시 가져야 한다.
+CATEGORIES = ("플랫폼 홍보", "계좌개설", "연금", "ISA", "기타")
 SITE = "site.html"
 INDEX = "index.html"
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -67,6 +69,11 @@ def esc(v):
     return str(v).replace("\\", "\\\\").replace('"', '\\"')
 
 
+def today_kst():
+    import datetime as dt
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
+
+
 def make_block(it, nl):
     lines = [
         "    {",
@@ -74,7 +81,7 @@ def make_block(it, nl):
         '      url:"%s",' % esc(it["url"]),
         '      title:"%s",' % esc(it["title"]),
         '      thumb:"images/%s",' % esc(it["image_name"]),
-        '      date:"%s", topic:"%s", status:"실측",' % (esc(it["date"]), esc(it["topic"])),
+        '      date:"%s", topic:"%s", category:"%s", status:"실측", added:"%s",' % (esc(it["date"]), esc(it["topic"]), esc(it["category"]), esc(it.get("added") or today_kst())),
         '      note:"%s"' % esc(it["note"]),
         "    }",
     ]
